@@ -1646,7 +1646,7 @@
     let activeShiftFilter = 'ALL';
     let toastTimeout = null;
     const sheetCache = {};
-    const LOCAL_STORAGE_KEY = 'IGD_DASHBOARD_FAST_CACHE_V6';
+    const LOCAL_STORAGE_KEY = 'IGD_DASHBOARD_FAST_CACHE_V7';
 
     // Deteksi apakah berjalan di lingkungan Google Apps Script Native atau GitHub/Vercel API Mode
     const isGasEnvironment = (
@@ -1769,6 +1769,54 @@
       return parsed && parsed.data !== undefined ? parsed.data : parsed;
     }
 
+    /**
+     * Memastikan payload dari Google Apps Script / Vercel memiliki struktur jadwal valid
+     * sebelum masuk ke cache atau dirender oleh initApp()
+     */
+    function validateAndNormalizeScheduleData(raw) {
+      let data = raw;
+      if (data && typeof data === 'object' && data.data && typeof data.data === 'object' && !Array.isArray(data.staffList)) {
+        data = data.data;
+      }
+
+      if (!data || typeof data !== 'object') {
+        throw new Error('Server mengembalikan data kosong (null/undefined). Pastikan fungsi getInitialData() di kode.js tidak bentrok dengan file .gs lain.');
+      }
+
+      if (data.success === false) {
+        throw new Error(data.error || 'Server melaporkan kegagalan mengambil jadwal.');
+      }
+
+      const hasDays = Array.isArray(data.availableDays);
+      const hasStaff = Array.isArray(data.staffList);
+
+      if (!hasDays || !hasStaff) {
+        const receivedKeys = Object.keys(data).join(', ') || '(objek kosong)';
+        const serverMsg = data.message || data.error || '';
+        const detail = serverMsg
+          ? 'Pesan server: "' + serverMsg + '"'
+          : 'Field diterima: [' + receivedKeys + ']';
+        throw new Error(
+          'Format respon server tidak sesuai jadwal IGD (tidak ada availableDays/staffList). ' +
+          detail +
+          '. Cek apakah URL DEFAULT_GAS_API sudah memakai Deployment versi terbaru dari kode.js ini dan tidak ada file .gs duplikat.'
+        );
+      }
+
+      return {
+        ...data,
+        availableSheets: Array.isArray(data.availableSheets)
+          ? data.availableSheets
+          : (data.currentSheet ? [data.currentSheet] : []),
+        currentSheet: String(data.currentSheet || ''),
+        availableDays: data.availableDays.map(Number).filter(n => !isNaN(n)),
+        staffList: data.staffList,
+        unitOverrides: (data.unitOverrides && typeof data.unitOverrides === 'object') ? data.unitOverrides : {},
+        pjAreaOverrides: (data.pjAreaOverrides && typeof data.pjAreaOverrides === 'object') ? data.pjAreaOverrides : {},
+        lastSynced: data.lastSynced ? String(data.lastSynced) : ''
+      };
+    }
+
     async function callGasPost(payload) {
       // Menggunakan text/plain agar menjadi CORS simple request (tanpa preflight OPTIONS yang ditolak GAS)
       const response = await fetch(GAS_API_URL, {
@@ -1800,8 +1848,10 @@
     }
 
     function apiGetInitialData(sheetName, isForceSync) {
+      let reqPromise;
+
       if (isGasEnvironment) {
-        return new Promise((resolve, reject) => {
+        reqPromise = new Promise((resolve, reject) => {
           try {
             google.script.run
               .withSuccessHandler(resolve)
@@ -1811,18 +1861,18 @@
             reject(err);
           }
         });
-      }
-
-      if (isValidGasApiUrl) {
-        return callGasGet({
+      } else if (isValidGasApiUrl) {
+        reqPromise = callGasGet({
           action: 'getInitialData',
           sheetName: sheetName || '',
           forceSync: isForceSync ? 'true' : 'false',
           _t: isForceSync ? Date.now() : undefined
         });
+      } else {
+        reqPromise = Promise.resolve(buildPreviewDemoData(sheetName));
       }
 
-      return Promise.resolve(buildPreviewDemoData(sheetName));
+      return reqPromise.then(validateAndNormalizeScheduleData);
     }
 
     function apiSaveUnitOverride(sheetName, day, staffName, newUnit) {
@@ -2109,13 +2159,20 @@
         const savedRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (savedRaw && canUseRemoteBackend) {
           const parsedLocal = JSON.parse(savedRaw);
-          if (parsedLocal && parsedLocal.staffList) {
-            sheetCache[parsedLocal.currentSheet] = parsedLocal;
-            initApp(parsedLocal, null);
+          if (
+            parsedLocal &&
+            Array.isArray(parsedLocal.staffList) &&
+            Array.isArray(parsedLocal.availableDays)
+          ) {
+            const safeLocal = validateAndNormalizeScheduleData(parsedLocal);
+            sheetCache[safeLocal.currentSheet] = safeLocal;
+            initApp(safeLocal, null);
+          } else {
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
           }
         }
       } catch (e) {
-        // Abaikan error pembacaan cache lokal
+        try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (_) {}
       }
 
       if (!canUseRemoteBackend) {
@@ -2219,12 +2276,17 @@
           initApp(data, activeDay);
         })
         .catch(function(err) {
+          const errMsg = (err && err.message) ? err.message : String(err || 'Kesalahan server');
+          console.error('[Jadwal IGD] loadSheetData error:', err);
           if (!isSilentBackground) {
             document.getElementById('loading').innerHTML =
-              '<div class="alert alert-danger">Gagal memuat data: ' + escapeHtml(err && err.message ? err.message : 'Kesalahan server') +
-              ' <button class="btn btn-sm btn-danger ms-2" onclick="location.reload()">Muat Ulang</button></div>';
+              '<div class="alert alert-danger text-start" style="max-width: 680px;">' +
+                '<div class="fw-bold mb-1"><i class="fa-solid fa-circle-exclamation me-1"></i>Gagal memuat data jadwal</div>' +
+                '<div class="small mb-2">' + escapeHtml(errMsg) + '</div>' +
+                '<button class="btn btn-sm btn-danger" onclick="location.reload()"><i class="fa-solid fa-rotate-right me-1"></i>Muat Ulang</button>' +
+              '</div>';
           } else {
-            showSyncToast('Gagal memperbarui data di latar belakang.', 'warning');
+            showSyncToast('Gagal memperbarui data di latar belakang: ' + errMsg, 'warning');
           }
         });
     }
@@ -2262,9 +2324,12 @@
           '<i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>Terakhir sinkron: <strong>' + escapeHtml(data.lastSynced) + '</strong>';
       }
 
+      const availableDays = Array.isArray(data.availableDays) ? data.availableDays : [];
+      globalData.availableDays = availableDays;
+
       const select = document.getElementById('dateSelect');
       select.innerHTML = '';
-      (data.availableDays || []).forEach(day => {
+      availableDays.forEach(day => {
         const opt = document.createElement('option');
         opt.value = day;
         opt.textContent = 'Tanggal ' + day + ' (' + data.currentSheet + ')';
@@ -2272,12 +2337,12 @@
       });
 
       const today = new Date().getDate();
-      if (preserveDay && data.availableDays.includes(Number(preserveDay))) {
+      if (preserveDay && availableDays.includes(Number(preserveDay))) {
         select.value = Number(preserveDay);
-      } else if (data.availableDays.includes(today)) {
+      } else if (availableDays.includes(today)) {
         select.value = today;
-      } else if (data.availableDays.length > 0) {
-        select.value = data.availableDays[0];
+      } else if (availableDays.length > 0) {
+        select.value = availableDays[0];
       }
 
       document.getElementById('loading').style.display = 'none';
@@ -2319,7 +2384,8 @@
       }
 
       const select = document.getElementById('dateSelect');
-      if (globalData.availableDays.includes(today)) {
+      const daysList = Array.isArray(globalData.availableDays) ? globalData.availableDays : [];
+      if (daysList.includes(today)) {
         select.value = today;
         renderSchedule();
       } else {
@@ -2671,7 +2737,7 @@
       const lists = { P: [], S: [], M: [], OFF: [] };
       let activePersonCount = 0;
 
-      globalData.staffList.forEach(staff => {
+      (Array.isArray(globalData.staffList) ? globalData.staffList : []).forEach(staff => {
         const currentUnit = getEffectiveUnit(staff, selectedDay);
         const originPonek = isOriginPonek(staff);
         const matchName = staff.name.toLowerCase().includes(query);
