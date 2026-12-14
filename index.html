@@ -1,0 +1,3343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadwal Harian IGD</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --igd-primary: #1e3c72;
+      --igd-primary-light: #2a5298;
+      --igd-surface: #ffffff;
+      --igd-bg: #f4f6f9;
+      --igd-border: #e2e8f0;
+    }
+
+    body {
+      background-color: var(--igd-bg);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #1e293b;
+    }
+
+    .header-banner {
+      background: linear-gradient(135deg, var(--igd-primary), var(--igd-primary-light));
+      color: white;
+      padding: 25px 20px;
+      border-radius: 0 0 15px 15px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-shift {
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      margin-bottom: 20px;
+    }
+
+    .card-shift .card-header {
+      font-weight: 600;
+      border-radius: 12px 12px 0 0;
+      padding: 12px 18px;
+    }
+
+    .badge-unit {
+      font-size: 0.75rem;
+      background-color: #e9ecef;
+      color: #495057;
+      border-radius: 6px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    /* Wrapper Tag Label Unit/Zona dengan Icon & Blok Warna */
+    .unit-tag-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      transition: all 0.15s ease;
+      max-width: 165px;
+      flex-shrink: 0;
+    }
+
+    .unit-tag-wrapper:hover {
+      filter: brightness(0.96);
+    }
+
+    .unit-tag-icon {
+      font-size: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .badge-unit-select {
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: transparent;
+      color: inherit;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      outline: none;
+      width: 100%;
+    }
+
+    .badge-unit-select option {
+      background-color: #ffffff;
+      color: #212529;
+      font-weight: 500;
+    }
+
+    .print-unit-text {
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* Skema Warna Khusus Masing-Masing Zona / Unit */
+    .unit-theme-hn {
+      background-color: #ffffff;
+      color: #212529;
+      border: 1px solid #ced4da;
+    }
+    .unit-theme-ppja {
+      background-color: #f0e68c;
+      color: #4a4100;
+      border: 1px solid #d4c659;
+    }
+    .unit-theme-spgdt {
+      background-color: #e9d8fd;
+      color: #44337a;
+      border: 1px solid #d6bcfa;
+    }
+    .unit-theme-triase {
+      background-color: #c04000;
+      color: #ffffff;
+      border: 1px solid #9c3300;
+    }
+    .unit-theme-merah {
+      background-color: #dc3545;
+      color: #ffffff;
+      border: 1px solid #b02a37;
+    }
+    .unit-theme-kuning {
+      background-color: #ffc107;
+      color: #212529;
+      border: 1px solid #e0a800;
+    }
+    .unit-theme-hijau {
+      background-color: #198754;
+      color: #ffffff;
+      border: 1px solid #146c43;
+    }
+    .unit-theme-ponek {
+      background-color: #f8bbd0;
+      color: #880e4f;
+      border: 1px solid #f48fb1;
+    }
+    .unit-theme-na {
+      background-color: #6c757d;
+      color: #ffffff;
+      border: 1px solid #565e64;
+    }
+    .unit-theme-default {
+      background-color: #e9ecef;
+      color: #495057;
+      border: 1px solid #ced4da;
+    }
+
+    /* Penanda khusus petugas yang dinas PS (Pagi lanjut Sore) */
+    .badge-ps {
+      font-size: 0.65rem;
+      background-color: #cff4fc;
+      color: #055160;
+      border: 1px solid #b6effb;
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      vertical-align: middle;
+      font-weight: 600;
+    }
+
+    /* Penanda khusus petugas yang dinas MD (Middle -> masuk daftar Dinas Pagi) */
+    .badge-md {
+      font-size: 0.65rem;
+      background-color: #d1e7dd;
+      color: #0f5132;
+      border: 1px solid #badbcc;
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      vertical-align: middle;
+      font-weight: 600;
+    }
+
+    /* Penanda khusus petugas dengan Simbol Bintang (*) misal P*, S*, M*, MD*, PS* */
+    .badge-star {
+      font-size: 0.65rem;
+      background-color: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffe69c;
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      vertical-align: middle;
+      font-weight: 700;
+    }
+
+    /* Emblem kecil PONEK (zona asal) di samping nama saat petugas PONEK diperbantukan ke zona lain */
+    .badge-assist-unit {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.64rem;
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      vertical-align: middle;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .badge-assist-unit i {
+      font-size: 0.64rem;
+    }
+
+    /* EMBLEM KHUSUS PJ AREA (Penanggung Jawab Area) */
+    .emblem-pj-area {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #3b1d00;
+      border: 1px solid #b45309;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 5px;
+      vertical-align: middle;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .emblem-pj-area:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 9px rgba(245, 158, 11, 0.6);
+    }
+
+    .emblem-pj-area i {
+      color: #78350f;
+      font-size: 0.72rem;
+    }
+
+    /* Highlight Baris Staf yang menjadi PJ Area */
+    .staff-row-pj {
+      background: linear-gradient(90deg, #fffbeb 0%, #fef9c3 35%, #ffffff 100%);
+      border-left: 4px solid #f59e0b !important;
+    }
+
+    /* Tombol Pilih PJ Area */
+    .btn-pj-toggle {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px dashed #cbd5e1;
+      background-color: #f8fafc;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-pj-toggle:hover {
+      background-color: #fef3c7;
+      border-color: #f59e0b;
+      border-style: solid;
+      color: #92400e;
+    }
+
+    .btn-pj-toggle.is-active {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      border: 1px solid #b45309;
+      color: #3b1d00;
+      font-weight: 700;
+    }
+
+    .shift-P { border-top: 4px solid #28a745; }
+    .shift-P .card-header { background-color: #e8f5e9; color: #1b5e20; }
+    .shift-S { border-top: 4px solid #ff9800; }
+    .shift-S .card-header { background-color: #fff3e0; color: #e65100; }
+    .shift-M { border-top: 4px solid #3f51b5; }
+    .shift-M .card-header { background-color: #e8eaf6; color: #1a237e; }
+    .shift-OFF { border-top: 4px solid #6c757d; }
+    .shift-OFF .card-header { background-color: #f8f9fa; color: #495057; cursor: pointer; user-select: none; }
+
+    .staff-row {
+      padding: 10px 14px;
+      border-bottom: 1px solid #edf2f7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .staff-row:last-child {
+      border-bottom: none;
+    }
+
+    .loader {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 250px;
+    }
+
+    .filter-chip {
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    /* Ukuran tombol aksi agar muat rapi sejajar */
+    .action-btn-compact {
+      font-size: 0.82rem;
+      padding: 0.42rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    @keyframes spinSync {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .spin-active {
+      animation: spinSync 0.8s linear infinite;
+    }
+
+    /* Notifikasi Toast diposisikan rapi di atas tombol kanan bawah */
+    #syncToast {
+      position: fixed;
+      bottom: 68px;
+      right: 18px;
+      z-index: 1090;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      border-radius: 10px;
+      font-size: 0.86rem;
+      max-width: 360px;
+    }
+
+    #syncToast.show-toast {
+      display: flex;
+    }
+
+    /* =========================================================================
+       TOMBOL RINGKAS KANAN BAWAH & PANEL SPREADSHEET FULL 1 BULAN
+       ========================================================================= */
+    .monthly-fab-container {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      z-index: 1075;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .monthly-fab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(30, 60, 114, 0.36);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      user-select: none;
+    }
+
+    .monthly-fab-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(30, 60, 114, 0.45);
+      background: linear-gradient(135deg, #16305e, #244785);
+    }
+
+    .monthly-fab-btn.is-open {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.42);
+    }
+
+    .monthly-fab-btn .fab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .monthly-fab-btn.is-open .fab-dot {
+      background-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.4);
+    }
+
+    /* Backdrop Panel Jadwal Full 1 Bulan */
+    .monthly-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(2px);
+      z-index: 1055;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .monthly-backdrop.is-hover-visible {
+      opacity: 0.45;
+      visibility: visible;
+      pointer-events: none;
+    }
+
+    .monthly-backdrop.is-pinned-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Panel Floating Full 1 Bulan (Muncul tepat di atas tombol kanan bawah) */
+    .monthly-sheet-panel {
+      position: fixed;
+      bottom: 62px;
+      right: 16px;
+      width: calc(100vw - 32px);
+      max-width: 1520px;
+      height: calc(100vh - 80px);
+      max-height: 900px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+      z-index: 1065;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transform-origin: bottom right;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    }
+
+    /* Area jembatan tak terlihat di bawah panel agar kursor dari tombol ke panel tidak putus */
+    .monthly-sheet-panel::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -16px;
+      width: 220px;
+      height: 18px;
+      background: transparent;
+    }
+
+    .monthly-sheet-panel.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .monthly-panel-header {
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .monthly-panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .monthly-mode-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .monthly-mode-pill.is-pinned {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: rgba(134, 239, 172, 0.5);
+      color: #dcfce7;
+    }
+
+    .monthly-panel-toolbar {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .monthly-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .monthly-panel-body {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      background: #ffffff;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
+    .monthly-panel-body::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+
+    .monthly-panel-body::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .monthly-panel-body::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 999px;
+      border: 2px solid #f1f5f9;
+    }
+
+    .monthly-panel-body::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Tabel Spreadsheet 1 Bulan dengan lebar kolom terkunci & 100% seragam */
+    .monthly-table {
+      --col-no: 36px;
+      --col-name: 184px;
+      --col-unit: 108px;
+      --col-day: 36px;
+      --col-sum: 36px;
+      --tfoot-row-h: 26px;
+
+      table-layout: fixed;
+      width: calc(
+        var(--col-no) +
+        var(--col-name) +
+        var(--col-unit) +
+        (var(--days-count, 31) * var(--col-day)) +
+        (4 * var(--col-sum))
+      );
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.74rem;
+      margin: 0;
+    }
+
+    .monthly-table.is-compact {
+      --col-no: 30px;
+      --col-name: 154px;
+      --col-unit: 90px;
+      --col-day: 29px;
+      --col-sum: 30px;
+      --tfoot-row-h: 22px;
+      font-size: 0.68rem;
+    }
+
+    /* Definisi lebar kolom melalui <colgroup> agar setiap tanggal identik */
+    .monthly-table col.col-w-no { width: var(--col-no); }
+    .monthly-table col.col-w-name { width: var(--col-name); }
+    .monthly-table col.col-w-unit { width: var(--col-unit); }
+    .monthly-table col.col-w-day { width: var(--col-day); }
+    .monthly-table col.col-w-sum { width: var(--col-sum); }
+
+    .monthly-table th,
+    .monthly-table td {
+      box-sizing: border-box;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 4px 2px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .monthly-table.is-compact th,
+    .monthly-table.is-compact td {
+      padding: 2px 1px;
+    }
+
+    /* Sticky Header Tanggal */
+    .monthly-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+      border-bottom: 2px solid #cbd5e1;
+      height: 38px;
+      line-height: 1.15;
+    }
+
+    .monthly-table.is-compact thead th {
+      height: 32px;
+    }
+
+    /* Sticky Kolom Kiri (No, Nama, Unit) dengan posisi berbasis variabel CSS */
+    .monthly-table .col-sticky-no {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: var(--col-no);
+      background: #ffffff;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .monthly-table .col-sticky-name {
+      position: sticky;
+      left: var(--col-no);
+      z-index: 3;
+      width: var(--col-name);
+      text-align: left;
+      background: #ffffff;
+      padding-left: 8px;
+      padding-right: 6px;
+    }
+
+    .monthly-table .col-sticky-unit {
+      position: sticky;
+      left: calc(var(--col-no) + var(--col-name));
+      z-index: 3;
+      width: var(--col-unit);
+      background: #ffffff;
+      border-right: 2px solid #cbd5e1;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+    }
+
+    .monthly-table thead .col-sticky-no,
+    .monthly-table thead .col-sticky-name,
+    .monthly-table thead .col-sticky-unit {
+      z-index: 7;
+      background: #e2e8f0;
+    }
+
+    /* Baris Pemisah Grup/Unit pada Spreadsheet */
+    .monthly-group-row td {
+      background: #f8fafc !important;
+      font-weight: 700;
+      text-align: left;
+      padding: 4px 8px !important;
+      border-top: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      height: 28px;
+    }
+
+    .monthly-group-sticky-cell {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: #f8fafc !important;
+      border-right: 2px solid #cbd5e1;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Kolom Tanggal & Penanda Hari Ini / Tanggal Aktif / Akhir Pekan */
+    .day-col-header {
+      width: var(--col-day);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .day-col-header:hover {
+      background: #dbeafe !important;
+      color: #1d4ed8;
+    }
+
+    .day-col-header .day-dow {
+      display: block;
+      font-size: 0.58rem;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.1;
+    }
+
+    .day-col-weekend {
+      background-color: #fff1f2 !important;
+    }
+
+    .day-col-header.day-col-weekend {
+      background-color: #ffe4e6 !important;
+      color: #be123c;
+    }
+
+    .day-col-header.day-col-weekend .day-dow {
+      color: #be123c;
+    }
+
+    .day-col-selected {
+      box-shadow: inset 1.5px 0 0 #0d9488, inset -1.5px 0 0 #0d9488;
+    }
+
+    .day-col-header.day-col-selected {
+      background: #0d9488 !important;
+      color: #ffffff !important;
+    }
+
+    .day-col-header.day-col-selected .day-dow {
+      color: #ccfbf1 !important;
+    }
+
+    .day-col-today {
+      box-shadow: inset 2px 0 0 #2563eb, inset -2px 0 0 #2563eb;
+    }
+
+    .day-col-header.day-col-today {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    .day-col-header.day-col-today .day-dow {
+      color: #dbeafe !important;
+    }
+
+    /* Warna Sel Shift Spreadsheet */
+    .cell-shift {
+      width: var(--col-day);
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.12s ease;
+      position: relative;
+      line-height: 1.25;
+    }
+
+    .cell-shift.cell-shift-long {
+      font-size: 0.63rem;
+      letter-spacing: -0.35px;
+    }
+
+    .monthly-table.is-compact .cell-shift.cell-shift-long {
+      font-size: 0.57rem;
+      letter-spacing: -0.4px;
+    }
+
+    .cell-shift:hover {
+      filter: brightness(0.92);
+    }
+
+    .cell-shift-P {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .cell-shift-MD {
+      background-color: #ccfbf1;
+      color: #115e59;
+    }
+
+    .cell-shift-S {
+      background-color: #ffedd5;
+      color: #9a3412;
+    }
+
+    .cell-shift-PS {
+      background-color: #cffafe;
+      color: #155e75;
+    }
+
+    .cell-shift-M {
+      background-color: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .cell-shift-OFF {
+      background-color: #f8fafc;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .cell-shift-LEAVE {
+      background-color: #fce7f3;
+      color: #9d174d;
+    }
+
+    .cell-shift-star {
+      box-shadow: inset 0 0 0 1.5px #d97706;
+    }
+
+    /* Indikator kecil jika staf ditunjuk PJ Area pada tanggal tersebut */
+    .cell-pj-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    /* Indikator kecil jika penempatan unit staf diubah/diperbantukan pada tanggal tersebut */
+    .cell-override-dot {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #0284c7;
+    }
+
+    /* Hover highlight baris staf */
+    .monthly-table tbody tr.staff-matrix-row:hover td.col-sticky-no,
+    .monthly-table tbody tr.staff-matrix-row:hover td.col-sticky-name,
+    .monthly-table tbody tr.staff-matrix-row:hover td.col-sticky-unit {
+      background-color: #eff6ff;
+    }
+
+    /* Kolom Ringkasan Kanan & Baris Rekap Bawah (Tinggi terkunci agar tidak tumpuk/renggang) */
+    .col-summary-header {
+      background: #e2e8f0 !important;
+      color: #0f172a;
+      width: var(--col-sum);
+    }
+
+    .col-summary-cell {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+      width: var(--col-sum);
+    }
+
+    .monthly-table tfoot tr {
+      height: var(--tfoot-row-h);
+    }
+
+    .monthly-table tfoot td {
+      position: sticky;
+      z-index: 5;
+      font-weight: 700;
+      height: var(--tfoot-row-h);
+      line-height: 1;
+      padding: 0 2px;
+      border-top: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .monthly-table tfoot tr.summary-row-P td {
+      bottom: calc(var(--tfoot-row-h) * 2);
+      background: #ecfdf5;
+      color: #166534;
+      border-top: 2px solid #94a3b8;
+    }
+
+    .monthly-table tfoot tr.summary-row-S td {
+      bottom: var(--tfoot-row-h);
+      background: #fff7ed;
+      color: #9a3412;
+    }
+
+    .monthly-table tfoot tr.summary-row-M td {
+      bottom: 0;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .monthly-table tfoot .summary-sticky-label {
+      position: sticky;
+      left: 0;
+      z-index: 7;
+      text-align: right;
+      padding-right: 10px;
+      border-right: 2px solid #cbd5e1;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+    }
+
+    .monthly-panel-footer {
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      padding: 6px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    @media (max-width: 768px) {
+      .monthly-sheet-panel {
+        bottom: 58px;
+        right: 8px;
+        width: calc(100vw - 16px);
+        height: calc(100vh - 72px);
+      }
+      .monthly-table {
+        --col-no: 28px;
+        --col-name: 132px;
+        --col-unit: 82px;
+        --col-day: 32px;
+        --col-sum: 32px;
+      }
+      .monthly-table.is-compact {
+        --col-no: 26px;
+        --col-name: 118px;
+        --col-unit: 72px;
+        --col-day: 27px;
+        --col-sum: 28px;
+      }
+      .monthly-fab-container {
+        bottom: 12px;
+        right: 12px;
+      }
+    }
+
+    /* Header Khusus Cetak & Screenshot */
+    #printHeader {
+      display: none;
+    }
+
+    /* Layout Simulasi Ukur Sebelum Print & Saat Pengambilan Screenshot */
+    body.is-preparing-print .header-banner,
+    body.is-preparing-print .no-print,
+    body.is-preparing-print #offSectionWrapper,
+    body.is-preparing-print #syncToast,
+    body.is-preparing-print #loading,
+    body.is-preparing-print #monthlyFabContainer,
+    body.is-preparing-print #monthlySheetPanel,
+    body.is-preparing-print #monthlyBackdrop,
+    body.is-capturing-screenshot .header-banner,
+    body.is-capturing-screenshot .no-print,
+    body.is-capturing-screenshot #offSectionWrapper,
+    body.is-capturing-screenshot #syncToast,
+    body.is-capturing-screenshot #loading,
+    body.is-capturing-screenshot #monthlyFabContainer,
+    body.is-capturing-screenshot #monthlySheetPanel,
+    body.is-capturing-screenshot #monthlyBackdrop {
+      display: none !important;
+    }
+
+    body.is-preparing-print {
+      background-color: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    body.is-preparing-print #printArea {
+      width: 28.7cm !important;
+      max-width: 28.7cm !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+    }
+
+    body.is-capturing-screenshot #printArea {
+      width: 1120px !important;
+      max-width: 1120px !important;
+      background-color: #ffffff !important;
+      padding: 18px 20px !important;
+      margin: 0 auto !important;
+      border-radius: 0 !important;
+    }
+
+    body.is-preparing-print #printHeader,
+    body.is-capturing-screenshot #printHeader {
+      display: block !important;
+      text-align: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #212529;
+    }
+
+    body.is-preparing-print #printHeader h2,
+    body.is-capturing-screenshot #printHeader h2 {
+      font-size: 15pt;
+      font-weight: 700;
+      margin: 0 0 2px 0;
+      color: #000000;
+    }
+
+    body.is-preparing-print #printDateSubtitle,
+    body.is-capturing-screenshot #printDateSubtitle {
+      font-size: 10.5pt;
+      font-weight: 600;
+      color: #333333;
+    }
+
+    body.is-preparing-print #contentArea,
+    body.is-capturing-screenshot #contentArea {
+      display: block !important;
+    }
+
+    body.is-preparing-print #shiftRow,
+    body.is-capturing-screenshot #shiftRow {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+      margin: 0 !important;
+    }
+
+    body.is-preparing-print #col-P,
+    body.is-preparing-print #col-S,
+    body.is-preparing-print #col-M,
+    body.is-capturing-screenshot #col-P,
+    body.is-capturing-screenshot #col-S,
+    body.is-capturing-screenshot #col-M {
+      display: block !important;
+      width: calc(33.3333% - 6.7px) !important;
+      flex: 0 0 calc(33.3333% - 6.7px) !important;
+      max-width: calc(33.3333% - 6.7px) !important;
+      padding: 0 !important;
+    }
+
+    body.is-preparing-print .card-shift,
+    body.is-capturing-screenshot .card-shift {
+      box-shadow: none !important;
+      border: 1px solid #ced4da !important;
+      border-radius: 8px !important;
+      margin-bottom: 0 !important;
+      height: 100%;
+    }
+
+    body.is-preparing-print .card-shift .card-header,
+    body.is-capturing-screenshot .card-shift .card-header {
+      padding: 6px 10px !important;
+      font-size: 9.5pt !important;
+      border-radius: 6px 6px 0 0 !important;
+    }
+
+    body.is-preparing-print .staff-row,
+    body.is-capturing-screenshot .staff-row {
+      padding: 5px 8px !important;
+      font-size: 8.5pt !important;
+      line-height: 1.25 !important;
+      gap: 6px !important;
+    }
+
+    body.is-preparing-print .staff-row .small,
+    body.is-capturing-screenshot .staff-row .small {
+      font-size: 7pt !important;
+    }
+
+    body.is-preparing-print .badge-unit-select,
+    body.is-capturing-screenshot .badge-unit-select {
+      display: none !important;
+    }
+
+    body.is-preparing-print .print-unit-text,
+    body.is-capturing-screenshot .print-unit-text {
+      display: inline !important;
+    }
+
+    body.is-preparing-print .unit-tag-wrapper,
+    body.is-capturing-screenshot .unit-tag-wrapper {
+      box-shadow: none !important;
+      padding: 2px 6px !important;
+      font-size: 7.2pt !important;
+      gap: 4px !important;
+      max-width: 155px !important;
+    }
+
+    body.is-preparing-print .unit-tag-icon,
+    body.is-capturing-screenshot .unit-tag-icon {
+      font-size: 7.2pt !important;
+    }
+
+    body.is-preparing-print .badge-ps,
+    body.is-preparing-print .badge-md,
+    body.is-preparing-print .badge-star,
+    body.is-preparing-print .badge-assist-unit,
+    body.is-capturing-screenshot .badge-ps,
+    body.is-capturing-screenshot .badge-md,
+    body.is-capturing-screenshot .badge-star,
+    body.is-capturing-screenshot .badge-assist-unit {
+      font-size: 6.5pt !important;
+      padding: 0 4px !important;
+      margin-left: 3px !important;
+    }
+
+    body.is-preparing-print .emblem-pj-area,
+    body.is-capturing-screenshot .emblem-pj-area {
+      box-shadow: none !important;
+      font-size: 6pt !important;
+      padding: 1px 6px !important;
+      margin-left: 4px !important;
+    }
+
+    /* Pengaturan Halaman Cetak: Otomatis A4 Landscape (29,7 x 21 cm) & Margin 0,5 cm Semua Sisi */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0.5cm 0.5cm 0.5cm 0.5cm;
+      }
+
+      html, body {
+        width: 28.7cm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background-color: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .header-banner,
+      .no-print,
+      #offSectionWrapper,
+      #syncToast,
+      #loading,
+      #monthlyFabContainer,
+      #monthlyBackdrop {
+        display: none !important;
+      }
+
+      /* Mode Cetak Harian (Default) */
+      body:not(.is-printing-monthly) #monthlySheetPanel {
+        display: none !important;
+      }
+
+      body:not(.is-printing-monthly) #printArea {
+        width: 28.7cm !important;
+        max-width: 28.7cm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      body:not(.is-printing-monthly) #printHeader {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 8px;
+        padding-bottom: 5px;
+        border-bottom: 2px solid #212529;
+      }
+
+      body:not(.is-printing-monthly) #printHeader h2 {
+        font-size: 15pt;
+        font-weight: 700;
+        margin: 0 0 2px 0;
+        color: #000000;
+      }
+
+      body:not(.is-printing-monthly) #printDateSubtitle {
+        font-size: 10.5pt;
+        font-weight: 600;
+        color: #333333;
+      }
+
+      body:not(.is-printing-monthly) #contentArea {
+        display: block !important;
+      }
+
+      body:not(.is-printing-monthly) #shiftRow {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        margin: 0 !important;
+      }
+
+      body:not(.is-printing-monthly) #col-P,
+      body:not(.is-printing-monthly) #col-S,
+      body:not(.is-printing-monthly) #col-M {
+        display: block !important;
+        width: calc(33.3333% - 5.4px) !important;
+        flex: 0 0 calc(33.3333% - 5.4px) !important;
+        max-width: calc(33.3333% - 5.4px) !important;
+        padding: 0 !important;
+      }
+
+      body:not(.is-printing-monthly) .card-shift {
+        box-shadow: none !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 8px !important;
+        margin-bottom: 0 !important;
+        height: 100%;
+      }
+
+      body:not(.is-printing-monthly) .card-shift .card-header {
+        padding: 6px 10px !important;
+        font-size: 9.5pt !important;
+        border-radius: 6px 6px 0 0 !important;
+      }
+
+      body:not(.is-printing-monthly) .staff-row {
+        padding: 4px 8px !important;
+        font-size: 8.5pt !important;
+        line-height: 1.25 !important;
+        gap: 6px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      body:not(.is-printing-monthly) .staff-row .small {
+        font-size: 7pt !important;
+      }
+
+      body:not(.is-printing-monthly) .badge-unit-select {
+        display: none !important;
+      }
+
+      body:not(.is-printing-monthly) .print-unit-text {
+        display: inline !important;
+      }
+
+      body:not(.is-printing-monthly) .unit-tag-wrapper {
+        box-shadow: none !important;
+        padding: 2px 6px !important;
+        font-size: 7.2pt !important;
+        gap: 4px !important;
+        max-width: 150px !important;
+      }
+
+      body:not(.is-printing-monthly) .unit-tag-icon {
+        font-size: 7.2pt !important;
+      }
+
+      body:not(.is-printing-monthly) .badge-ps,
+      body:not(.is-printing-monthly) .badge-md,
+      body:not(.is-printing-monthly) .badge-star,
+      body:not(.is-printing-monthly) .badge-assist-unit {
+        font-size: 6.5pt !important;
+        padding: 0 4px !important;
+        margin-left: 3px !important;
+      }
+
+      body:not(.is-printing-monthly) .emblem-pj-area {
+        box-shadow: none !important;
+        font-size: 6pt !important;
+        padding: 1px 6px !important;
+        margin-left: 4px !important;
+      }
+
+      /* Mode Cetak Spreadsheet Full 1 Bulan */
+      body.is-printing-monthly #printArea {
+        display: none !important;
+      }
+
+      body.is-printing-monthly #monthlySheetPanel {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+
+      body.is-printing-monthly .monthly-panel-toolbar,
+      body.is-printing-monthly .monthly-panel-header .monthly-header-actions,
+      body.is-printing-monthly .monthly-mode-pill {
+        display: none !important;
+      }
+
+      body.is-printing-monthly .monthly-panel-header {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border-bottom: 2px solid #000000 !important;
+        padding: 4px 0 8px 0 !important;
+      }
+
+      body.is-printing-monthly .monthly-panel-body {
+        overflow: visible !important;
+      }
+
+      body.is-printing-monthly .monthly-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        font-size: 6pt !important;
+      }
+
+      body.is-printing-monthly .monthly-table col.col-w-no { width: 2.3% !important; }
+      body.is-printing-monthly .monthly-table col.col-w-name { width: 13.5% !important; }
+      body.is-printing-monthly .monthly-table col.col-w-unit { width: 7.2% !important; }
+      body.is-printing-monthly .monthly-table col.col-w-day { width: auto !important; }
+      body.is-printing-monthly .monthly-table col.col-w-sum { width: 2.3% !important; }
+
+      body.is-printing-monthly .monthly-table th,
+      body.is-printing-monthly .monthly-table td {
+        position: static !important;
+        box-shadow: none !important;
+        padding: 2px 1px !important;
+        height: auto !important;
+      }
+
+      body.is-printing-monthly .monthly-table .col-sticky-no,
+      body.is-printing-monthly .monthly-table .col-sticky-name,
+      body.is-printing-monthly .monthly-table .col-sticky-unit {
+        width: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Layar Utama -->
+  <div class="header-banner text-center mb-4 no-print">
+    <h3 class="mb-1"><i class="fa-solid fa-hospital-user me-2"></i>Jadwal Dinas Harian IGD</h3>
+    <p class="mb-0 text-white-50" id="periodSubtitle">Instalasi Gawat Darurat - Memuat Periode...</p>
+  </div>
+
+  <!-- Notifikasi Pop-up Sinkronisasi / Screenshot / PJ Area / Error -->
+  <div id="syncToast" class="alert alert-success py-2 px-3 mb-0 no-print" role="status" aria-live="polite">
+    <i class="fa-solid fa-circle-check" id="syncToastIcon"></i>
+    <span id="syncToastMsg">Jadwal &amp; pertukaran dinas berhasil disinkronkan!</span>
+  </div>
+
+  <div class="container pb-5" id="printArea">
+    <!-- Header Khusus Print & Screenshot -->
+    <div id="printHeader">
+      <h2>Jadwal Harian IGD</h2>
+      <div id="printDateSubtitle">Tanggal -</div>
+    </div>
+
+    <!-- Kontrol Filter -->
+    <div class="card p-3 mb-4 shadow-sm border-0 rounded-3 no-print">
+      <div class="row g-2 align-items-end">
+        <!-- Pilih Bulan & Tombol Sinkronisasi Spreadsheet -->
+        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6">
+          <label class="form-label fw-bold mb-1"><i class="fa-solid fa-folder-open me-1 text-primary"></i> Periode &amp; Sinkronisasi:</label>
+          <div class="input-group">
+            <select id="monthSelect" class="form-select" onchange="changeMonth(false)">
+              <option value="">Memuat...</option>
+            </select>
+            <button id="syncBtn" class="btn btn-primary" type="button" onclick="syncWithSpreadsheet()" title="Sinkronkan perubahan jadwal / tukar dinas dari Spreadsheet">
+              <i class="fa-solid fa-arrows-rotate me-1" id="syncIcon"></i>Sinkronisasi
+            </button>
+          </div>
+        </div>
+
+        <!-- Pilih Tanggal Dinas + Navigasi Cepat -->
+        <div class="col-xl-4 col-lg-4 col-md-6 col-sm-6">
+          <label class="form-label fw-bold mb-1"><i class="fa-regular fa-calendar-check me-1 text-success"></i> Pilih Tanggal Dinas:</label>
+          <div class="input-group">
+            <button class="btn btn-outline-primary" type="button" onclick="stepDate(-1)" title="Hari Sebelumnya">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <select id="dateSelect" class="form-select fw-semibold text-center" onchange="renderSchedule()">
+              <option value="">Memuat tanggal...</option>
+            </select>
+            <button class="btn btn-outline-primary" type="button" onclick="stepDate(1)" title="Hari Berikutnya">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button class="btn btn-primary" type="button" onclick="goToToday()" title="Loncat ke Tanggal Hari Ini">
+              Hari Ini
+            </button>
+          </div>
+        </div>
+
+        <!-- Cari Nama Staf -->
+        <div class="col-xl-2 col-lg-2 col-md-4 col-sm-12">
+          <label class="form-label fw-bold mb-1"><i class="fa-solid fa-magnifying-glass me-1"></i> Cari Nama / Unit:</label>
+          <input type="text" id="searchInput" class="form-control" placeholder="Ketik nama / unit..." oninput="renderSchedule()">
+        </div>
+
+        <!-- Tombol Hide/Unhide Non-Dinas, Screenshot & Print -->
+        <div class="col-xl-3 col-lg-3 col-md-8 col-sm-12">
+          <div class="d-flex flex-wrap flex-xl-nowrap gap-1">
+            <button id="toggleOffBtn" class="btn btn-outline-secondary action-btn-compact flex-fill" type="button" onclick="toggleOffSection()" title="Sembunyikan / Tampilkan Petugas Libur">
+              <i class="fa-solid fa-eye-slash me-1" id="toggleOffIcon"></i>
+              <span id="toggleOffText">Sembunyikan Libur</span>
+            </button>
+            <button id="screenshotBtn" class="btn btn-info text-white action-btn-compact" type="button" onclick="captureScheduleScreenshot()" title="Simpan Screenshot Jadwal Shift Pagi, Sore &amp; Malam (PNG)">
+              <i class="fa-solid fa-camera me-1" id="screenshotIcon"></i><span id="screenshotText">Screenshot</span>
+            </button>
+            <button id="printBtn" class="btn btn-success action-btn-compact" type="button" onclick="printSchedule()" title="Print Jadwal Shift Pagi, Sore &amp; Malam (A4 Landscape)">
+              <i class="fa-solid fa-print me-1"></i>Print
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baris Filter Shift Sedang Berdinas, Status Sinkronisasi & Ringkasan Jumlah -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          <small class="text-muted me-1 fw-semibold">Fokus Shift Dinas:</small>
+          <span class="badge rounded-pill bg-primary filter-chip" id="chip-ALL" onclick="setShiftFilter('ALL')">Semua Dinas (P/S/M)</span>
+          <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-P" onclick="setShiftFilter('P')">Pagi (P)</span>
+          <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-S" onclick="setShiftFilter('S')">Sore (S)</span>
+          <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-M" onclick="setShiftFilter('M')">Malam (M)</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <small class="text-muted me-1" id="lastSyncInfo">
+            <i class="fa-solid fa-clock-rotate-left me-1"></i>Terakhir sinkron: -
+          </small>
+          <span class="badge bg-success px-3 py-2 rounded-pill" id="activeDutyBadge">0 Berdinas (P/S/M)</span>
+          <span class="badge bg-secondary px-3 py-2 rounded-pill" id="offDutyBadge">0 Libur/Cuti</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Loading -->
+    <div id="loading" class="loader no-print">
+      <div class="text-center">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted" id="loadingText">Menyiapkan jadwal harian IGD...</p>
+      </div>
+    </div>
+
+    <!-- Area Jadwal Per Shift -->
+    <div id="contentArea" style="display: none;">
+      <div class="row" id="shiftRow">
+        <!-- SHIFT PAGI -->
+        <div class="col-lg-4 col-md-6" id="col-P">
+          <div class="card card-shift shift-P">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-sun me-2"></i>Shift Pagi (P)</span>
+              <span class="badge bg-success rounded-pill" id="count-P">0</span>
+            </div>
+            <div class="card-body p-0" id="list-P"></div>
+          </div>
+        </div>
+
+        <!-- SHIFT SORE -->
+        <div class="col-lg-4 col-md-6" id="col-S">
+          <div class="card card-shift shift-S">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-cloud-sun me-2"></i>Shift Sore (S)</span>
+              <span class="badge bg-warning text-dark rounded-pill" id="count-S">0</span>
+            </div>
+            <div class="card-body p-0" id="list-S"></div>
+          </div>
+        </div>
+
+        <!-- SHIFT MALAM -->
+        <div class="col-lg-4 col-md-6" id="col-M">
+          <div class="card card-shift shift-M">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-moon me-2"></i>Shift Malam (M)</span>
+              <span class="badge text-white rounded-pill" style="background:#3f51b5" id="count-M">0</span>
+            </div>
+            <div class="card-body p-0" id="list-M"></div>
+          </div>
+        </div>
+
+        <!-- LEPAS / LIBUR / CUTI -->
+        <div class="col-12 mt-2" id="offSectionWrapper">
+          <div class="card card-shift shift-OFF">
+            <div class="card-header d-flex justify-content-between align-items-center" onclick="toggleOffSection()" title="Klik untuk Sembunyikan / Tampilkan">
+              <span><i class="fa-solid fa-bed me-2"></i>Tidak Berdinas / Lepas, Libur &amp; Cuti (L, CT, CB, DL, OFF)</span>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-secondary rounded-pill" id="count-OFF">0</span>
+                <i class="fa-solid fa-chevron-up text-muted" id="cardOffChevron"></i>
+              </div>
+            </div>
+            <div class="card-body p-2" id="list-OFF">
+              <div class="row g-2" id="grid-OFF"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       BACKDROP & PANEL SPREADSHEET JADWAL FULL 1 BULAN (BULAN BERJALAN)
+       ========================================================================= -->
+  <div id="monthlyBackdrop" class="monthly-backdrop no-print" onclick="closeMonthlyView()"></div>
+
+  <section id="monthlySheetPanel" class="monthly-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="monthlyPanelTitle">
+    <!-- Header Panel -->
+    <div class="monthly-panel-header">
+      <div class="monthly-panel-title-wrap">
+        <h6 class="mb-0 fw-bold d-flex align-items-center gap-2" id="monthlyPanelTitle">
+          <i class="fa-solid fa-table-cells"></i>
+          <span>Spreadsheet Jadwal Full 1 Bulan</span>
+          <span class="badge bg-light text-primary rounded-pill" id="monthlyActiveSheetBadge">-</span>
+        </h6>
+        <span class="monthly-mode-pill" id="monthlyModePill" title="Sorot untuk pratinjau cepat, klik tombol atau tabel untuk mengunci tampilan">
+          <i class="fa-regular fa-eye me-1"></i>Pratinjau Sorot
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 monthly-header-actions">
+        <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="monthlyPinBtn" onclick="togglePinMonthlyView()" title="Kunci agar tetap terbuka">
+          <i class="fa-solid fa-thumbtack me-1"></i><span id="monthlyPinText">Kunci</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-light text-dark py-0 px-2 fw-bold" onclick="closeMonthlyView()" title="Tutup (ESC)">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toolbar Filter & Aksi Spreadsheet 1 Bulan -->
+    <div class="monthly-panel-toolbar">
+      <div class="monthly-toolbar-group">
+        <div class="input-group input-group-sm" style="width: auto;">
+          <span class="input-group-text bg-white fw-semibold"><i class="fa-regular fa-calendar me-1 text-primary"></i>Bulan</span>
+          <select id="monthlySheetSelect" class="form-select form-select-sm" style="min-width: 120px;" onchange="onMonthlySheetChange()">
+            <option value="">Memuat...</option>
+          </select>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btnBackToCurrentMonth" onclick="switchMonthlyToCurrentRunningMonth()" title="Kembali ke Periode Aktif di Dashboard" style="display: none;">
+            Sesuai Dashboard
+          </button>
+        </div>
+
+        <select id="monthlyUnitFilter" class="form-select form-select-sm" style="width: auto; min-width: 145px;" onchange="renderMonthlySpreadsheet()">
+          <option value="ALL">Semua Unit / Zona</option>
+        </select>
+
+        <div class="input-group input-group-sm" style="width: 190px;">
+          <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+          <input type="text" id="monthlySearchInput" class="form-control" placeholder="Cari nama / jabatan..." oninput="renderMonthlySpreadsheet()">
+        </div>
+      </div>
+
+      <div class="monthly-toolbar-group">
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="scrollMonthlyToToday()" title="Geser ke kolom tanggal hari ini">
+          <i class="fa-solid fa-crosshairs me-1"></i>Hari Ini
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="monthlyCompactBtn" onclick="toggleMonthlyCompactMode()" title="Ubah kepadatan sel tabel">
+          <i class="fa-solid fa-compress me-1"></i><span id="monthlyCompactText">Ringkas</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="exportMonthlyCsv()" title="Unduh Spreadsheet 1 Bulan (.CSV / Excel)">
+          <i class="fa-solid fa-file-excel me-1"></i>CSV
+        </button>
+        <button type="button" class="btn btn-sm btn-success" onclick="printMonthlySpreadsheet()" title="Cetak Jadwal Full 1 Bulan (Landscape)">
+          <i class="fa-solid fa-print me-1"></i>Cetak
+        </button>
+      </div>
+    </div>
+
+    <!-- Area Tabel Spreadsheet -->
+    <div class="monthly-panel-body" id="monthlyTableContainer">
+      <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+        <div class="text-center py-5">
+          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+          <span>Memuat jadwal lengkap 1 bulan...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Legenda & Petunjuk -->
+    <div class="monthly-panel-footer">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold">Kode Shift:</span>
+        <span class="legend-pill cell-shift-P">P = Pagi</span>
+        <span class="legend-pill cell-shift-MD">MD = Middle</span>
+        <span class="legend-pill cell-shift-S">S = Sore</span>
+        <span class="legend-pill cell-shift-PS">PS = Pagi-Sore</span>
+        <span class="legend-pill cell-shift-M">M = Malam</span>
+        <span class="legend-pill cell-shift-LEAVE">CT/CB/DL = Cuti/Dinas Luar</span>
+        <span class="legend-pill cell-shift-OFF">L/OFF = Lepas/Libur</span>
+        <span class="ms-1 text-muted d-inline-flex align-items-center gap-1"><span style="width:6px;height:6px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>PJ Area</span>
+        <span class="text-muted d-inline-flex align-items-center gap-1"><span style="width:6px;height:6px;border-radius:50%;background:#0284c7;display:inline-block;"></span>Bantu Area</span>
+      </div>
+      <div class="text-muted">
+        <i class="fa-solid fa-circle-info me-1 text-primary"></i>Klik tanggal atau sel shift untuk langsung membuka jadwal harian tanggal tersebut
+      </div>
+    </div>
+  </section>
+
+  <!-- Tombol Ringkas di Kanan Bawah untuk Jadwal Full 1 Bulan -->
+  <div id="monthlyFabContainer" class="monthly-fab-container no-print">
+    <button
+      id="monthlyFabBtn"
+      type="button"
+      class="monthly-fab-btn"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      title="Sorot atau klik untuk melihat Spreadsheet Jadwal Full 1 Bulan sesuai periode aktif di dashboard"
+    >
+      <span class="fab-dot" aria-hidden="true"></span>
+      <i class="fa-solid fa-table-cells"></i>
+      <span id="monthlyFabLabel">Jadwal 1 Bulan</span>
+    </button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       STATE GLOBAL & KONFIGURASI UTAMA
+       ========================================================================= */
+    let globalData = null;
+    let isOffHidden = false;
+    let activeShiftFilter = 'ALL';
+    let toastTimeout = null;
+    const sheetCache = {};
+    const LOCAL_STORAGE_KEY = 'IGD_DASHBOARD_FAST_CACHE_V6';
+
+    // Deteksi apakah berjalan di lingkungan Google Apps Script atau Pratinjau Offline
+    const isGasEnvironment = (
+      typeof google !== 'undefined' &&
+      google.script &&
+      google.script.run
+    );
+
+    // State Panel Spreadsheet Full 1 Bulan
+    let monthlyViewState = 'closed'; // 'closed' | 'hover' | 'pinned'
+    let monthlySelectedSheet = '';
+    let isMonthlyCompact = false;
+    let isMonthlyLoading = false;
+    let hoverOpenTimer = null;
+    let hoverCloseTimer = null;
+
+    // Urutan prioritas penempatan sesuai hirarki (1 s/d 9):
+    const UNIT_ORDER = [
+      'HN',
+      'PPJA',
+      'SPGDT',
+      'TRIASE',
+      'IGD MERAH',
+      'IGD KUNING',
+      'IGD HIJAU',
+      'PONEK',
+      'NA (NURSE AID)'
+    ];
+
+    // Konfigurasi Tema Warna & Icon Unik per Zona / Unit
+    const UNIT_STYLE_MAP = {
+      'HN': {
+        themeClass: 'unit-theme-hn',
+        iconClass: 'fa-solid fa-crown'
+      },
+      'PPJA': {
+        themeClass: 'unit-theme-ppja',
+        iconClass: 'fa-solid fa-clipboard-user'
+      },
+      'SPGDT': {
+        themeClass: 'unit-theme-spgdt',
+        iconClass: 'fa-solid fa-truck-medical'
+      },
+      'TRIASE': {
+        themeClass: 'unit-theme-triase',
+        iconClass: 'fa-solid fa-stethoscope'
+      },
+      'IGD MERAH': {
+        themeClass: 'unit-theme-merah',
+        iconClass: 'fa-solid fa-heart-pulse'
+      },
+      'IGD KUNING': {
+        themeClass: 'unit-theme-kuning',
+        iconClass: 'fa-solid fa-triangle-exclamation'
+      },
+      'IGD HIJAU': {
+        themeClass: 'unit-theme-hijau',
+        iconClass: 'fa-solid fa-shield-heart'
+      },
+      'PONEK': {
+        themeClass: 'unit-theme-ponek',
+        iconClass: 'fa-solid fa-baby'
+      },
+      'NA (NURSE AID)': {
+        themeClass: 'unit-theme-na',
+        iconClass: 'fa-solid fa-user-nurse'
+      }
+    };
+
+    const MONTH_PATTERNS = [
+      { idx: 0, shortId: 'Jan', names: ['januari', 'january', 'jan'] },
+      { idx: 1, shortId: 'Feb', names: ['februari', 'february', 'feb'] },
+      { idx: 2, shortId: 'Mar', names: ['maret', 'march', 'mar'] },
+      { idx: 3, shortId: 'Apr', names: ['april', 'apr'] },
+      { idx: 4, shortId: 'Mei', names: ['mei', 'may'] },
+      { idx: 5, shortId: 'Jun', names: ['juni', 'june', 'jun'] },
+      { idx: 6, shortId: 'Jul', names: ['juli', 'july', 'jul'] },
+      { idx: 7, shortId: 'Agu', names: ['agustus', 'august', 'agu', 'agt', 'aug'] },
+      { idx: 8, shortId: 'Sep', names: ['september', 'sept', 'sep'] },
+      { idx: 9, shortId: 'Okt', names: ['oktober', 'october', 'okt', 'oct'] },
+      { idx: 10, shortId: 'Nov', names: ['november', 'nov'] },
+      { idx: 11, shortId: 'Des', names: ['desember', 'december', 'des', 'dec'] }
+    ];
+
+    const DAY_OF_WEEK_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    /* =========================================================================
+       FUNGSI UTILITAS & SANITASI HTML
+       ========================================================================= */
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getUnitStyle(unitName) {
+      const clean = normalizeUnitLabel(unitName).toUpperCase();
+      return UNIT_STYLE_MAP[clean] || {
+        themeClass: 'unit-theme-default',
+        iconClass: 'fa-solid fa-hospital'
+      };
+    }
+
+    function normalizeUnitLabel(unitName) {
+      if (!unitName) return '';
+      return String(unitName).replace(/\s*\(\s*CODE\s*BLUE\s*\)/gi, '').trim();
+    }
+
+    function getUnitRank(unitName) {
+      const cleanUnit = normalizeUnitLabel(unitName);
+      const idx = UNIT_ORDER.indexOf(cleanUnit);
+      return idx !== -1 ? idx : 99;
+    }
+
+    // Cek apakah petugas berasal dari Zona Asli PONEK pada Spreadsheet
+    function isOriginPonek(staff) {
+      if (!staff || !staff.group) return false;
+      return normalizeUnitLabel(staff.group).toUpperCase() === 'PONEK';
+    }
+
+    // Mengurai informasi bulan dan tahun dari nama sheet (mis. "Des 26", "Desember 2026")
+    function parseSheetYearMonth(sheetName) {
+      if (!sheetName) return null;
+      const lower = String(sheetName).toLowerCase();
+      let monthIndex = -1;
+
+      for (let i = 0; i < MONTH_PATTERNS.length; i++) {
+        const pattern = MONTH_PATTERNS[i];
+        for (let j = 0; j < pattern.names.length; j++) {
+          const token = pattern.names[j];
+          const regex = new RegExp('(^|[^a-z])' + token + '([^a-z]|$)', 'i');
+          if (regex.test(lower)) {
+            monthIndex = pattern.idx;
+            break;
+          }
+        }
+        if (monthIndex !== -1) break;
+      }
+
+      if (monthIndex === -1) return null;
+
+      let year = new Date().getFullYear();
+      const fourDigitMatch = lower.match(/\b(20\d{2})\b/);
+      if (fourDigitMatch) {
+        year = parseInt(fourDigitMatch[1], 10);
+      } else {
+        const twoDigitMatch = lower.match(/(?:^|[^0-9])(\d{2})(?:[^0-9]|$)/);
+        if (twoDigitMatch) {
+          year = 2000 + parseInt(twoDigitMatch[1], 10);
+        }
+      }
+
+      return { year: year, monthIndex: monthIndex };
+    }
+
+    // Menemukan nama sheet yang sesuai dengan bulan yang sedang berjalan
+    function findCurrentMonthSheet(availableSheets) {
+      if (!Array.isArray(availableSheets) || availableSheets.length === 0) {
+        return globalData ? globalData.currentSheet : '';
+      }
+
+      const now = new Date();
+      const curMonth = now.getMonth();
+      const curYear = now.getFullYear();
+
+      // Prioritas 1: cocok bulan & tahun berjalan
+      for (let i = 0; i < availableSheets.length; i++) {
+        const parsed = parseSheetYearMonth(availableSheets[i]);
+        if (parsed && parsed.monthIndex === curMonth && parsed.year === curYear) {
+          return availableSheets[i];
+        }
+      }
+
+      // Prioritas 2: cocok nama bulan berjalan saja
+      for (let i = 0; i < availableSheets.length; i++) {
+        const parsed = parseSheetYearMonth(availableSheets[i]);
+        if (parsed && parsed.monthIndex === curMonth) {
+          return availableSheets[i];
+        }
+      }
+
+      return (globalData && globalData.currentSheet) ? globalData.currentSheet : availableSheets[0];
+    }
+
+    // Membuat data pratinjau realistis hanya saat dibuka di luar Google Apps Script (Preview Mode)
+    function buildPreviewDemoData(requestedSheetName) {
+      const now = new Date();
+      const curMonthIdx = now.getMonth();
+      const curYear = now.getFullYear();
+      const prevDate = new Date(curYear, curMonthIdx - 1, 1);
+      const nextDate = new Date(curYear, curMonthIdx + 1, 1);
+
+      const makeTag = (d) => MONTH_PATTERNS[d.getMonth()].shortId + ' ' + String(d.getFullYear()).slice(-2);
+      const prevSheet = makeTag(prevDate);
+      const curSheet = makeTag(now);
+      const nextSheet = makeTag(nextDate);
+      const availableSheets = [prevSheet, curSheet, nextSheet];
+
+      const activeSheet = (requestedSheetName && availableSheets.includes(requestedSheetName))
+        ? requestedSheetName
+        : curSheet;
+
+      const parsed = parseSheetYearMonth(activeSheet) || { year: curYear, monthIndex: curMonthIdx };
+      const daysInMonth = new Date(parsed.year, parsed.monthIndex + 1, 0).getDate();
+      const availableDays = [];
+      for (let d = 1; d <= daysInMonth; d++) availableDays.push(d);
+
+      const sampleStaff = [
+        { name: 'Ns. Ratna Dewi, S.Kep', group: 'HN', role: 'Kepala Ruangan' },
+        { name: 'Ns. Budi Santoso, S.Kep', group: 'PPJA', role: 'Perawat Primer' },
+        { name: 'Ns. Siti Rahmawati, S.Kep', group: 'PPJA', role: 'Perawat Primer' },
+        { name: 'Ns. Hendra Wijaya, S.Kep', group: 'SPGDT', role: 'Perawat SPGDT' },
+        { name: 'Ns. Dimas Pratama, S.Kep', group: 'SPGDT', role: 'Perawat SPGDT' },
+        { name: 'Ns. Ayu Lestari, S.Kep', group: 'TRIASE', role: 'Perawat Triase' },
+        { name: 'Ns. Rian Hidayat, S.Kep', group: 'TRIASE', role: 'Perawat Triase' },
+        { name: 'Ns. Fajar Nugroho, S.Kep', group: 'IGD MERAH', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Kartika Putri, S.Kep', group: 'IGD MERAH', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Yoga Permana, S.Kep', group: 'IGD MERAH', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Nia Kusuma, S.Kep', group: 'IGD KUNING', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Arif Rahman, S.Kep', group: 'IGD KUNING', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Indah Sari, S.Kep', group: 'IGD KUNING', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Wahyu Setiawan, S.Kep', group: 'IGD HIJAU', role: 'Perawat Pelaksana' },
+        { name: 'Ns. Laila Fitria, S.Kep', group: 'IGD HIJAU', role: 'Perawat Pelaksana' },
+        { name: 'Bd. Melinda Sari, Amd.Keb', group: 'PONEK', role: 'Bidan PONEK' },
+        { name: 'Bd. Nurul Huda, Amd.Keb', group: 'PONEK', role: 'Bidan PONEK' },
+        { name: 'Ahmad Fauzi', group: 'NA (NURSE AID)', role: 'Nurse Aid' },
+        { name: 'Rina Marlina', group: 'NA (NURSE AID)', role: 'Nurse Aid' }
+      ];
+
+      const shiftPatterns = [
+        ['P', 'P', 'S', 'S', 'M', 'M', 'L', 'OFF'],
+        ['S', 'S', 'M', 'M', 'L', 'OFF', 'P', 'P'],
+        ['M', 'M', 'L', 'OFF', 'P', 'P', 'S', 'S'],
+        ['P', 'MD', 'S', 'PS', 'M', 'L', 'OFF', 'P*'],
+        ['OFF', 'P', 'P', 'S', 'S', 'M', 'M', 'L'],
+        ['P', 'P', 'P', 'P', 'P', 'OFF', 'OFF', 'P']
+      ];
+
+      const staffList = sampleStaff.map((st, idx) => {
+        const pattern = st.group === 'HN' ? shiftPatterns[5] : shiftPatterns[idx % 5];
+        const schedule = {};
+        for (let d = 1; d <= daysInMonth; d++) {
+          let code = pattern[(d + idx) % pattern.length];
+          if (idx === 10 && d >= 18 && d <= 20) code = 'CT';
+          if (idx === 14 && d === 12) code = 'DL';
+          schedule[d] = code;
+        }
+        return {
+          index: idx,
+          name: st.name,
+          nik: 'IGD-' + String(1001 + idx),
+          group: st.group,
+          role: st.role,
+          schedule: schedule
+        };
+      });
+
+      const nowTime = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      return {
+        availableSheets: availableSheets,
+        currentSheet: activeSheet,
+        availableDays: availableDays,
+        staffList: staffList,
+        unitOverrides: {},
+        pjAreaOverrides: {},
+        lastSynced: nowTime + ' (Pratinjau)'
+      };
+    }
+
+    /* =========================================================================
+       INISIALISASI APLIKASI & SINKRONISASI DATA
+       ========================================================================= */
+    document.addEventListener('DOMContentLoaded', function() {
+      populateMonthlyUnitFilterOptions();
+      bindMonthlyFabInteractions();
+
+      try {
+        const savedRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (savedRaw && isGasEnvironment) {
+          const parsedLocal = JSON.parse(savedRaw);
+          if (parsedLocal && parsedLocal.staffList) {
+            sheetCache[parsedLocal.currentSheet] = parsedLocal;
+            initApp(parsedLocal, null);
+          }
+        }
+      } catch (e) {
+        // Abaikan error pembacaan cache lokal
+      }
+
+      loadSheetData('', false, null, Boolean(globalData));
+    });
+
+    function saveToLocalCache(data) {
+      if (!isGasEnvironment) return;
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Abaikan jika kapasitas localStorage penuh
+      }
+    }
+
+    // Notifikasi Toast yang mendukung berbagai tipe status (tanpa alert bawaan browser)
+    function showSyncToast(message, type) {
+      const toast = document.getElementById('syncToast');
+      const icon = document.getElementById('syncToastIcon');
+      const msgEl = document.getElementById('syncToastMsg');
+      const alertType = type || 'success';
+
+      toast.className = 'alert alert-' + alertType + ' py-2 px-3 mb-0 no-print show-toast';
+
+      if (alertType === 'danger') {
+        icon.className = 'fa-solid fa-circle-exclamation';
+      } else if (alertType === 'warning') {
+        icon.className = 'fa-solid fa-triangle-exclamation';
+      } else if (alertType === 'info') {
+        icon.className = 'fa-solid fa-circle-info';
+      } else {
+        icon.className = 'fa-solid fa-circle-check';
+      }
+
+      msgEl.textContent = message;
+
+      if (toastTimeout) {
+        clearTimeout(toastTimeout);
+      }
+
+      toastTimeout = setTimeout(function() {
+        toast.classList.remove('show-toast');
+      }, 4500);
+    }
+
+    function syncWithSpreadsheet() {
+      const selectedSheet = document.getElementById('monthSelect').value;
+      const currentSelectedDay = Number(document.getElementById('dateSelect').value);
+      const syncBtn = document.getElementById('syncBtn');
+      const syncIcon = document.getElementById('syncIcon');
+
+      syncBtn.disabled = true;
+      syncIcon.classList.add('spin-active');
+
+      if (!isGasEnvironment) {
+        setTimeout(function() {
+          const demoData = buildPreviewDemoData(selectedSheet);
+          sheetCache[demoData.currentSheet] = demoData;
+          initApp(demoData, currentSelectedDay);
+          if (monthlyViewState !== 'closed') {
+            renderMonthlySpreadsheet();
+          }
+          syncBtn.disabled = false;
+          syncIcon.classList.remove('spin-active');
+          showSyncToast('Data pratinjau berhasil diperbarui!', 'success');
+        }, 350);
+        return;
+      }
+
+      try {
+        google.script.run
+          .withSuccessHandler(function(data) {
+            sheetCache[data.currentSheet] = data;
+            saveToLocalCache(data);
+            initApp(data, currentSelectedDay);
+            if (monthlyViewState !== 'closed') {
+              renderMonthlySpreadsheet();
+            }
+            syncBtn.disabled = false;
+            syncIcon.classList.remove('spin-active');
+            showSyncToast('Jadwal & pertukaran dinas berhasil disinkronkan!', 'success');
+          })
+          .withFailureHandler(function(err) {
+            syncBtn.disabled = false;
+            syncIcon.classList.remove('spin-active');
+            showSyncToast('Gagal menyinkronkan data: ' + (err && err.message ? err.message : 'Kesalahan jaringan'), 'danger');
+          })
+          .getInitialData(selectedSheet, true);
+      } catch (err) {
+        syncBtn.disabled = false;
+        syncIcon.classList.remove('spin-active');
+        showSyncToast('Gagal menghubungi server: ' + err.message, 'danger');
+      }
+    }
+
+    function loadSheetData(sheetName, forceRefresh, preserveDay, isSilentBackground) {
+      if (!forceRefresh && sheetName && sheetCache[sheetName]) {
+        initApp(sheetCache[sheetName], preserveDay);
+        return;
+      }
+
+      if (!isSilentBackground) {
+        document.getElementById('loading').style.display = 'flex';
+        document.getElementById('contentArea').style.display = 'none';
+      }
+
+      if (!isGasEnvironment) {
+        const demoData = buildPreviewDemoData(sheetName);
+        sheetCache[demoData.currentSheet] = demoData;
+        const activeDay = preserveDay || (globalData ? Number(document.getElementById('dateSelect').value) : null);
+        initApp(demoData, activeDay);
+        return;
+      }
+
+      try {
+        google.script.run
+          .withSuccessHandler(function(data) {
+            sheetCache[data.currentSheet] = data;
+            saveToLocalCache(data);
+            const activeDay = preserveDay || (globalData ? Number(document.getElementById('dateSelect').value) : null);
+            initApp(data, activeDay);
+          })
+          .withFailureHandler(function(err) {
+            if (!isSilentBackground) {
+              document.getElementById('loading').innerHTML =
+                '<div class="alert alert-danger">Gagal memuat data: ' + escapeHtml(err && err.message ? err.message : 'Kesalahan server') +
+                ' <button class="btn btn-sm btn-danger ms-2" onclick="location.reload()">Muat Ulang</button></div>';
+            } else {
+              showSyncToast('Gagal memperbarui data di latar belakang.', 'warning');
+            }
+          })
+          .getInitialData(sheetName, Boolean(forceRefresh));
+      } catch (err) {
+        if (!isSilentBackground) {
+          document.getElementById('loading').innerHTML =
+            '<div class="alert alert-danger">Terjadi kesalahan: ' + escapeHtml(err.message) + '</div>';
+        }
+      }
+    }
+
+    function initApp(data, preserveDay) {
+      globalData = data;
+      if (!globalData.unitOverrides) globalData.unitOverrides = {};
+      if (!globalData.pjAreaOverrides) globalData.pjAreaOverrides = {};
+
+      const monthSelect = document.getElementById('monthSelect');
+      monthSelect.innerHTML = '';
+      (data.availableSheets || []).forEach(sheetName => {
+        const opt = document.createElement('option');
+        opt.value = sheetName;
+        opt.textContent = sheetName;
+        if (sheetName === data.currentSheet) opt.selected = true;
+        monthSelect.appendChild(opt);
+      });
+
+      // Sinkronkan opsi bulan pada panel Spreadsheet 1 Bulan agar mengikuti periode dashboard utama
+      monthlySelectedSheet = data.currentSheet || '';
+      syncMonthlySheetSelectOptions(data.availableSheets || []);
+
+      // Update label ringkas pada tombol kanan bawah agar sama dengan bulan aktif di dashboard utama
+      const fabLabelEl = document.getElementById('monthlyFabLabel');
+      if (fabLabelEl) {
+        fabLabelEl.textContent = data.currentSheet ? ('Jadwal ' + data.currentSheet) : 'Jadwal 1 Bulan';
+      }
+
+      document.getElementById('periodSubtitle').textContent =
+        'Instalasi Gawat Darurat - Periode ' + data.currentSheet;
+
+      if (data.lastSynced) {
+        document.getElementById('lastSyncInfo').innerHTML =
+          '<i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>Terakhir sinkron: <strong>' + escapeHtml(data.lastSynced) + '</strong>';
+      }
+
+      const select = document.getElementById('dateSelect');
+      select.innerHTML = '';
+      (data.availableDays || []).forEach(day => {
+        const opt = document.createElement('option');
+        opt.value = day;
+        opt.textContent = 'Tanggal ' + day + ' (' + data.currentSheet + ')';
+        select.appendChild(opt);
+      });
+
+      const today = new Date().getDate();
+      if (preserveDay && data.availableDays.includes(Number(preserveDay))) {
+        select.value = Number(preserveDay);
+      } else if (data.availableDays.includes(today)) {
+        select.value = today;
+      } else if (data.availableDays.length > 0) {
+        select.value = data.availableDays[0];
+      }
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('contentArea').style.display = 'block';
+      renderSchedule();
+
+      // Jika panel Spreadsheet 1 Bulan sedang terbuka, otomatis perbarui agar tetap sinkron dengan dashboard
+      if (monthlyViewState !== 'closed') {
+        renderMonthlySpreadsheet();
+      }
+    }
+
+    function changeMonth(forceRefresh) {
+      const selectedSheet = document.getElementById('monthSelect').value;
+      const currentSelectedDay = Number(document.getElementById('dateSelect').value);
+      loadSheetData(selectedSheet, forceRefresh, currentSelectedDay, false);
+    }
+
+    function stepDate(offset) {
+      const select = document.getElementById('dateSelect');
+      const newIndex = select.selectedIndex + offset;
+      if (newIndex >= 0 && newIndex < select.options.length) {
+        select.selectedIndex = newIndex;
+        renderSchedule();
+      }
+    }
+
+    function goToToday() {
+      if (!globalData) return;
+      const today = new Date().getDate();
+      const select = document.getElementById('dateSelect');
+      if (globalData.availableDays.includes(today)) {
+        select.value = today;
+        renderSchedule();
+      } else {
+        showSyncToast('Tanggal ' + today + ' tidak tersedia pada periode ini.', 'info');
+      }
+    }
+
+    /* =========================================================================
+       CETAK (PRINT) & SCREENSHOT HARIAN
+       ========================================================================= */
+    function updatePrintHeader() {
+      if (!globalData) return;
+      const selectedDay = document.getElementById('dateSelect').value;
+      const periodName = globalData.currentSheet || '';
+      const printDateEl = document.getElementById('printDateSubtitle');
+      if (printDateEl) {
+        printDateEl.textContent = 'Tanggal ' + selectedDay + ' (' + periodName + ')';
+      }
+    }
+
+    // Menyesuaikan skala cetak secara otomatis agar pas dalam 1 lembar A4 Landscape (29,7 x 21 cm) margin 0,5 cm
+    function applyPrintAutoFit() {
+      if (!globalData || document.body.classList.contains('is-printing-monthly')) return;
+      updatePrintHeader();
+
+      const printArea = document.getElementById('printArea');
+      if (!printArea) return;
+
+      document.body.classList.add('is-preparing-print');
+      printArea.style.zoom = '1';
+
+      const maxPrintableWidth = 1075;
+      const maxPrintableHeight = 740;
+
+      const contentWidth = printArea.scrollWidth || maxPrintableWidth;
+      const contentHeight = printArea.scrollHeight || maxPrintableHeight;
+
+      const scaleX = maxPrintableWidth / contentWidth;
+      const scaleY = maxPrintableHeight / contentHeight;
+      const fitScale = Math.min(1, scaleX, scaleY);
+
+      printArea.style.zoom = fitScale.toFixed(4);
+    }
+
+    function resetPrintAutoFit() {
+      const printArea = document.getElementById('printArea');
+      document.body.classList.remove('is-preparing-print');
+      document.body.classList.remove('is-printing-monthly');
+      if (printArea) {
+        printArea.style.zoom = '';
+      }
+    }
+
+    window.addEventListener('beforeprint', applyPrintAutoFit);
+    window.addEventListener('afterprint', resetPrintAutoFit);
+
+    function printSchedule() {
+      if (!globalData) return;
+      document.body.classList.remove('is-printing-monthly');
+      applyPrintAutoFit();
+      setTimeout(function() {
+        window.print();
+        setTimeout(resetPrintAutoFit, 500);
+      }, 60);
+    }
+
+    // Mengambil Screenshot area yang sama dengan Print (Judul, Tanggal, Shift Pagi, Sore & Malam) lalu mengunduh PNG
+    function captureScheduleScreenshot() {
+      if (!globalData) return;
+      if (typeof html2canvas === 'undefined') {
+        showSyncToast('Modul screenshot sedang dimuat. Silakan coba beberapa saat lagi.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('screenshotBtn');
+      const icon = document.getElementById('screenshotIcon');
+      const text = document.getElementById('screenshotText');
+      const printArea = document.getElementById('printArea');
+
+      btn.disabled = true;
+      icon.className = 'fa-solid fa-spinner fa-spin me-1';
+      text.textContent = 'Proses...';
+
+      updatePrintHeader();
+      document.body.classList.add('is-capturing-screenshot');
+
+      setTimeout(function() {
+        html2canvas(printArea, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false
+        }).then(function(canvas) {
+          document.body.classList.remove('is-capturing-screenshot');
+
+          const selectedDay = document.getElementById('dateSelect').value || 'Harian';
+          const periodName = (globalData.currentSheet || 'IGD').replace(/[^a-zA-Z0-9_-]/g, '_');
+          const fileName = 'Jadwal_Harian_IGD_Tgl_' + selectedDay + '_' + periodName + '.png';
+
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          btn.disabled = false;
+          icon.className = 'fa-solid fa-camera me-1';
+          text.textContent = 'Screenshot';
+          showSyncToast('Screenshot jadwal berhasil diunduh!', 'success');
+        }).catch(function(err) {
+          document.body.classList.remove('is-capturing-screenshot');
+          btn.disabled = false;
+          icon.className = 'fa-solid fa-camera me-1';
+          text.textContent = 'Screenshot';
+          showSyncToast('Gagal membuat screenshot: ' + (err && err.message ? err.message : 'Kesalahan render'), 'danger');
+        });
+      }, 80);
+    }
+
+    /* =========================================================================
+       KONTROL TAMPILAN HARIAN, PJ AREA & OVERRIDE PENEMPATAN UNIT
+       ========================================================================= */
+    function toggleOffSection() {
+      isOffHidden = !isOffHidden;
+      const listOffBody = document.getElementById('list-OFF');
+      const toggleBtn = document.getElementById('toggleOffBtn');
+      const toggleIcon = document.getElementById('toggleOffIcon');
+      const toggleText = document.getElementById('toggleOffText');
+      const chevron = document.getElementById('cardOffChevron');
+
+      if (isOffHidden) {
+        listOffBody.style.display = 'none';
+        toggleBtn.classList.replace('btn-outline-secondary', 'btn-secondary');
+        toggleIcon.className = 'fa-solid fa-eye me-1';
+        toggleText.textContent = 'Tampilkan Libur';
+        chevron.className = 'fa-solid fa-chevron-down text-muted';
+      } else {
+        listOffBody.style.display = 'block';
+        toggleBtn.classList.replace('btn-secondary', 'btn-outline-secondary');
+        toggleIcon.className = 'fa-solid fa-eye-slash me-1';
+        toggleText.textContent = 'Sembunyikan Libur';
+        chevron.className = 'fa-solid fa-chevron-up text-muted';
+      }
+    }
+
+    function setShiftFilter(filter) {
+      activeShiftFilter = filter;
+      ['ALL', 'P', 'S', 'M'].forEach(f => {
+        const chip = document.getElementById('chip-' + f);
+        chip.className = (f === filter)
+          ? 'badge rounded-pill bg-primary filter-chip'
+          : 'badge rounded-pill bg-light text-dark border filter-chip';
+      });
+
+      ['P', 'S', 'M'].forEach(shift => {
+        const col = document.getElementById('col-' + shift);
+        if (filter === 'ALL') {
+          col.style.display = 'block';
+          col.className = 'col-lg-4 col-md-6';
+        } else if (filter === shift) {
+          col.style.display = 'block';
+          col.className = 'col-12';
+        } else {
+          col.style.display = 'none';
+        }
+      });
+    }
+
+    function getEffectiveUnit(staff, day, dataset) {
+      const targetData = dataset || globalData;
+      const dayMap = targetData && targetData.unitOverrides ? targetData.unitOverrides[day] : null;
+      if (dayMap && dayMap[staff.name]) {
+        return normalizeUnitLabel(dayMap[staff.name]);
+      }
+      return normalizeUnitLabel(staff.group);
+    }
+
+    function isStaffPjArea(day, shift, unit, staffName, dataset) {
+      const targetData = dataset || globalData;
+      if (!targetData || !targetData.pjAreaOverrides) return false;
+      const dayObj = targetData.pjAreaOverrides[day];
+      if (!dayObj || !dayObj[shift]) return false;
+      return dayObj[shift][unit] === staffName;
+    }
+
+    function isStaffPjOnDay(day, staffName, dataset) {
+      const targetData = dataset || globalData;
+      if (!targetData || !targetData.pjAreaOverrides || !targetData.pjAreaOverrides[day]) return false;
+      const dayObj = targetData.pjAreaOverrides[day];
+      const shifts = Object.keys(dayObj);
+      for (let i = 0; i < shifts.length; i++) {
+        const unitMap = dayObj[shifts[i]];
+        if (!unitMap) continue;
+        const units = Object.keys(unitMap);
+        for (let j = 0; j < units.length; j++) {
+          if (unitMap[units[j]] === staffName) return true;
+        }
+      }
+      return false;
+    }
+
+    // Menunjuk atau membatalkan PJ Area pada shift & unit tertentu, otomatis menaikkan urutan ke paling atas
+    function togglePjArea(shift, encodedUnit, encodedName) {
+      const unit = decodeURIComponent(encodedUnit);
+      const staffName = decodeURIComponent(encodedName);
+      const selectedDay = document.getElementById('dateSelect').value;
+      const currentSheet = globalData.currentSheet;
+
+      if (!globalData.pjAreaOverrides[selectedDay]) {
+        globalData.pjAreaOverrides[selectedDay] = {};
+      }
+      if (!globalData.pjAreaOverrides[selectedDay][shift]) {
+        globalData.pjAreaOverrides[selectedDay][shift] = {};
+      }
+
+      const currentPj = globalData.pjAreaOverrides[selectedDay][shift][unit];
+      let nextPj = '';
+
+      if (currentPj === staffName) {
+        delete globalData.pjAreaOverrides[selectedDay][shift][unit];
+        showSyncToast('Status PJ Area untuk ' + staffName + ' dibatalkan.', 'info');
+      } else {
+        globalData.pjAreaOverrides[selectedDay][shift][unit] = staffName;
+        nextPj = staffName;
+        showSyncToast(staffName + ' ditetapkan sebagai PJ Area (' + unit + ')!', 'success');
+      }
+
+      saveToLocalCache(globalData);
+      renderSchedule();
+      if (monthlyViewState !== 'closed' && monthlySelectedSheet === currentSheet) {
+        renderMonthlySpreadsheet();
+      }
+      if (isGasEnvironment) {
+        try {
+          google.script.run.savePjAreaOverride(currentSheet, selectedDay, shift, unit, nextPj);
+        } catch (e) {}
+      }
+    }
+
+    function updateStaffUnit(encodedName, newUnit) {
+      const staffName = decodeURIComponent(encodedName);
+      const selectedDay = document.getElementById('dateSelect').value;
+      const currentSheet = globalData.currentSheet;
+      const cleanUnit = normalizeUnitLabel(newUnit);
+
+      // Jika staf tersebut sebelumnya menjabat PJ Area di unit lamanya pada hari itu, bersihkan status PJ lama
+      if (globalData.pjAreaOverrides && globalData.pjAreaOverrides[selectedDay]) {
+        ['P', 'S', 'M'].forEach(sh => {
+          const shiftMap = globalData.pjAreaOverrides[selectedDay][sh];
+          if (shiftMap) {
+            Object.keys(shiftMap).forEach(uKey => {
+              if (shiftMap[uKey] === staffName && uKey !== cleanUnit) {
+                delete shiftMap[uKey];
+                if (isGasEnvironment) {
+                  try {
+                    google.script.run.savePjAreaOverride(currentSheet, selectedDay, sh, uKey, '');
+                  } catch (e) {}
+                }
+              }
+            });
+          }
+        });
+      }
+
+      if (!globalData.unitOverrides[selectedDay]) {
+        globalData.unitOverrides[selectedDay] = {};
+      }
+      globalData.unitOverrides[selectedDay][staffName] = cleanUnit;
+
+      const staffObj = globalData.staffList.find(st => st.name === staffName);
+      if (staffObj && isOriginPonek(staffObj)) {
+        if (cleanUnit !== 'PONEK') {
+          showSyncToast(staffName + ' (PONEK) diperbantukan di ' + cleanUnit + '.', 'info');
+        } else {
+          showSyncToast(staffName + ' dikembalikan ke zona PONEK.', 'info');
+        }
+      }
+
+      saveToLocalCache(globalData);
+      renderSchedule();
+      if (monthlyViewState !== 'closed' && monthlySelectedSheet === currentSheet) {
+        renderMonthlySpreadsheet();
+      }
+      if (isGasEnvironment) {
+        try {
+          google.script.run.saveUnitOverride(currentSheet, selectedDay, staffName, cleanUnit);
+        } catch (e) {}
+      }
+    }
+
+    function renderSchedule() {
+      if (!globalData) return;
+
+      updatePrintHeader();
+
+      const selectedDay = document.getElementById('dateSelect').value;
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      const lists = { P: [], S: [], M: [], OFF: [] };
+      let activePersonCount = 0;
+
+      globalData.staffList.forEach(staff => {
+        const currentUnit = getEffectiveUnit(staff, selectedDay);
+        const originPonek = isOriginPonek(staff);
+        const matchName = staff.name.toLowerCase().includes(query);
+        const matchGroup = currentUnit.toLowerCase().includes(query);
+        const matchOrigin = originPonek && 'ponek'.includes(query);
+        if (query && !matchName && !matchGroup && !matchOrigin) return;
+
+        const rawCode = (staff.schedule[selectedDay] || 'OFF').trim().toUpperCase();
+        const hasStar = rawCode.includes('*');
+        const baseCode = rawCode.replace(/\*/g, '').trim();
+
+        const item = {
+          ...staff,
+          currentUnit,
+          originPonek,
+          code: rawCode,
+          baseCode: baseCode,
+          hasStar: hasStar,
+          isPS: false,
+          isMD: false
+        };
+
+        if (baseCode === 'P') {
+          lists.P.push(item);
+          activePersonCount++;
+        } else if (baseCode === 'MD' || baseCode === 'MIDDLE') {
+          lists.P.push({ ...item, isMD: true });
+          activePersonCount++;
+        } else if (baseCode === 'S') {
+          lists.S.push(item);
+          activePersonCount++;
+        } else if (baseCode === 'PS' || baseCode === 'P/S' || baseCode === 'P-S') {
+          const itemPS = { ...item, isPS: true };
+          lists.P.push(itemPS);
+          lists.S.push(itemPS);
+          activePersonCount++;
+        } else if (baseCode === 'M') {
+          lists.M.push(item);
+          activePersonCount++;
+        } else {
+          lists.OFF.push(item);
+        }
+      });
+
+      // Urutan dalam setiap zona:
+      // 1) Hirarki UNIT_ORDER (berdasarkan zona aktif/tujuan)
+      // 2) PJ Area di paling atas zona
+      // 3) Petugas PONEK yang diperbantukan selalu di paling bawah zona tujuan
+      // 4) Urutan asli di Spreadsheet
+      const createShiftSorter = (shiftCode) => (a, b) => {
+        const rankA = getUnitRank(a.currentUnit);
+        const rankB = getUnitRank(b.currentUnit);
+        if (rankA !== rankB) return rankA - rankB;
+
+        if (shiftCode) {
+          const isPjA = isStaffPjArea(selectedDay, shiftCode, a.currentUnit, a.name);
+          const isPjB = isStaffPjArea(selectedDay, shiftCode, b.currentUnit, b.name);
+          if (isPjA !== isPjB) return isPjA ? -1 : 1;
+        }
+
+        const isMovedPonekA = a.originPonek && a.currentUnit !== 'PONEK';
+        const isMovedPonekB = b.originPonek && b.currentUnit !== 'PONEK';
+        if (isMovedPonekA !== isMovedPonekB) return isMovedPonekA ? 1 : -1;
+
+        return a.index - b.index;
+      };
+
+      lists.P.sort(createShiftSorter('P'));
+      lists.S.sort(createShiftSorter('S'));
+      lists.M.sort(createShiftSorter('M'));
+      lists.OFF.sort(createShiftSorter(null));
+
+      document.getElementById('count-P').textContent = lists.P.length;
+      document.getElementById('count-S').textContent = lists.S.length;
+      document.getElementById('count-M').textContent = lists.M.length;
+      document.getElementById('count-OFF').textContent = lists.OFF.length;
+      document.getElementById('activeDutyBadge').textContent = activePersonCount + ' Berdinas (P/S/M)';
+      document.getElementById('offDutyBadge').textContent = lists.OFF.length + ' Libur/Cuti';
+
+      const ponekStyle = getUnitStyle('PONEK');
+
+      ['P', 'S', 'M'].forEach(shift => {
+        const container = document.getElementById('list-' + shift);
+        if (lists[shift].length === 0) {
+          container.innerHTML = '<div class="p-3 text-muted text-center"><small>Tidak ada petugas</small></div>';
+        } else {
+          container.innerHTML = lists[shift].map(s => {
+            const encodedName = encodeURIComponent(s.name);
+            const encodedUnit = encodeURIComponent(s.currentUnit);
+            const safeName = escapeHtml(s.name);
+            const safeRole = escapeHtml(s.role || 'Staf');
+            const safeUnit = escapeHtml(s.currentUnit);
+            const safeCode = escapeHtml(s.code);
+            const isPj = isStaffPjArea(selectedDay, shift, s.currentUnit, s.name);
+
+            const optionsHtml = UNIT_ORDER.map(u =>
+              `<option value="${escapeHtml(u)}" ${s.currentUnit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`
+            ).join('');
+
+            const psBadge = s.isPS ? '<span class="badge-ps" title="Dinas Pagi lanjut Sore (PS)">PS</span>' : '';
+            const mdBadge = s.isMD ? '<span class="badge-md" title="Dinas Middle (MD)">MD</span>' : '';
+            const starBadge = s.hasStar ? `<span class="badge-star" title="Tanda Khusus (${safeCode})"><i class="fa-solid fa-star"></i> ${safeCode}</span>` : '';
+
+            // Emblem kecil PONEK (pink) muncul di sebelah nama HANYA jika petugas PONEK sedang diperbantukan ke zona lain
+            const ponekOriginBadge = (s.originPonek && s.currentUnit !== 'PONEK')
+              ? `<span class="badge-assist-unit ${ponekStyle.themeClass}" title="Petugas Asal: PONEK (Diperbantukan di ${safeUnit})"><i class="${ponekStyle.iconClass}"></i> PONEK</span>`
+              : '';
+
+            const pjEmblem = isPj
+              ? `<span class="emblem-pj-area" onclick="togglePjArea('${shift}', '${encodedUnit}', '${encodedName}')" title="Penanggung Jawab Area (${safeUnit}) - Klik untuk batalkan"><i class="fa-solid fa-award"></i> PJ AREA</span>`
+              : '';
+
+            const pjToggleBtn = isPj
+              ? ''
+              : `<button type="button" class="btn-pj-toggle no-print" onclick="togglePjArea('${shift}', '${encodedUnit}', '${encodedName}')" title="Tunjuk sebagai PJ Area (${safeUnit})"><i class="fa-solid fa-award"></i> PJ</button>`;
+
+            // Tag kanan selalu menampilkan unit penempatan saat ini (termasuk untuk Print & Screenshot)
+            // - PONEK tetap di PONEK -> tag kanan PONEK (pink)
+            // - PONEK diperbantukan ke IGD MERAH -> tag kanan IGD MERAH (merah)
+            const unitStyle = getUnitStyle(s.currentUnit);
+            const rowHighlightClass = isPj ? 'staff-row-pj' : '';
+
+            return `
+              <div class="staff-row ${rowHighlightClass}">
+                <div style="min-width: 0;">
+                  <div>
+                    <strong>${safeName}</strong>${pjEmblem}${ponekOriginBadge}${psBadge}${mdBadge}${starBadge}
+                  </div>
+                  <div class="text-muted small">${safeRole}</div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  ${pjToggleBtn}
+                  <div class="unit-tag-wrapper ${unitStyle.themeClass}" title="Klik untuk ubah penempatan">
+                    <i class="${unitStyle.iconClass} unit-tag-icon"></i>
+                    <span class="print-unit-text">${safeUnit}</span>
+                    <select class="badge-unit-select" onchange="updateStaffUnit('${encodedName}', this.value)">
+                      ${optionsHtml}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      });
+
+      const offContainer = document.getElementById('grid-OFF');
+      if (lists.OFF.length === 0) {
+        offContainer.innerHTML = '<div class="col-12 p-2 text-muted text-center"><small>Tidak ada</small></div>';
+      } else {
+        offContainer.innerHTML = lists.OFF.map(s => {
+          const unitStyle = getUnitStyle(s.currentUnit);
+          const safeName = escapeHtml(s.name);
+          const safeUnit = escapeHtml(s.currentUnit);
+          const safeCode = escapeHtml(s.code);
+          const starBadge = s.hasStar ? '<span class="badge-star" title="Tanda Khusus"><i class="fa-solid fa-star"></i></span>' : '';
+          const ponekOriginBadge = (s.originPonek && s.currentUnit !== 'PONEK')
+            ? `<span class="badge-assist-unit ${ponekStyle.themeClass}" title="Petugas Asal: PONEK (Diperbantukan di ${safeUnit})"><i class="${ponekStyle.iconClass}"></i> PONEK</span>`
+            : '';
+          return `
+            <div class="col-md-4 col-sm-6">
+              <div class="p-2 border rounded bg-white d-flex justify-content-between align-items-center gap-2">
+                <div>
+                  <small class="fw-bold d-block">${safeName}${ponekOriginBadge}${starBadge}</small>
+                  <span class="unit-tag-wrapper ${unitStyle.themeClass} mt-1" style="padding: 1px 6px; font-size: 0.68rem;">
+                    <i class="${unitStyle.iconClass} unit-tag-icon"></i>
+                    <span>${safeUnit}</span>
+                  </span>
+                </div>
+                <span class="badge bg-light text-dark border">${safeCode}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /* =========================================================================
+       FITUR SPREADSHEET JADWAL FULL 1 BULAN (KLIK & SOROT DI KANAN BAWAH)
+       ========================================================================= */
+    function populateMonthlyUnitFilterOptions() {
+      const unitSelect = document.getElementById('monthlyUnitFilter');
+      if (!unitSelect) return;
+      unitSelect.innerHTML = '<option value="ALL">Semua Unit / Zona</option>';
+      UNIT_ORDER.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u;
+        opt.textContent = u;
+        unitSelect.appendChild(opt);
+      });
+    }
+
+    function syncMonthlySheetSelectOptions(sheets) {
+      const select = document.getElementById('monthlySheetSelect');
+      if (!select) return;
+      select.innerHTML = '';
+      sheets.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === monthlySelectedSheet) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    // Pengaturan event sorot (hover) dan klik pada tombol kanan bawah & panel spreadsheet
+    function bindMonthlyFabInteractions() {
+      const fabBtn = document.getElementById('monthlyFabBtn');
+      const panel = document.getElementById('monthlySheetPanel');
+      if (!fabBtn || !panel) return;
+
+      let lastTouchTime = 0;
+
+      // Tandai interaksi sentuh agar perangkat layar sentuh tidak memicu sorot ganda sebelum klik
+      fabBtn.addEventListener('touchstart', function() {
+        lastTouchTime = Date.now();
+      }, { passive: true });
+
+      // Sorot tombol -> tampilkan jadwal 1 bulan secara halus setelah jeda singkat (240ms)
+      fabBtn.addEventListener('mouseenter', function() {
+        if (Date.now() - lastTouchTime < 600) return;
+        clearTimeout(hoverCloseTimer);
+        if (monthlyViewState === 'closed') {
+          clearTimeout(hoverOpenTimer);
+          hoverOpenTimer = setTimeout(function() {
+            openMonthlyView('hover');
+          }, 240);
+        }
+      });
+
+      fabBtn.addEventListener('mouseleave', function() {
+        clearTimeout(hoverOpenTimer);
+        if (monthlyViewState === 'hover') {
+          scheduleHoverClose();
+        }
+      });
+
+      // Klik tombol -> kunci tampilan (jika dari sorot/tertutup) atau tutup (jika sudah terkunci)
+      fabBtn.addEventListener('click', function() {
+        clearTimeout(hoverOpenTimer);
+        clearTimeout(hoverCloseTimer);
+        if (monthlyViewState === 'closed') {
+          openMonthlyView('pinned');
+        } else if (monthlyViewState === 'hover') {
+          setMonthlyViewMode('pinned');
+        } else {
+          closeMonthlyView();
+        }
+      });
+
+      // Kursor masuk ke panel -> tahan agar tetap terbuka
+      panel.addEventListener('mouseenter', function() {
+        clearTimeout(hoverCloseTimer);
+      });
+
+      // Kursor keluar dari panel -> tutup otomatis jika masih dalam mode sorot
+      panel.addEventListener('mouseleave', function() {
+        if (monthlyViewState === 'hover') {
+          scheduleHoverClose();
+        }
+      });
+
+      // Jika pengguna mulai berinteraksi di dalam panel (klik input/filter/tabel), otomatis kunci agar nyaman
+      panel.addEventListener('mousedown', function(e) {
+        if (monthlyViewState === 'hover' && !e.target.closest('.monthly-header-actions')) {
+          setMonthlyViewMode('pinned');
+        }
+      });
+
+      // Tekan ESC untuk menutup panel dengan cepat
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && monthlyViewState !== 'closed') {
+          closeMonthlyView();
+        }
+      });
+    }
+
+    function scheduleHoverClose() {
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = setTimeout(function() {
+        if (monthlyViewState === 'hover') {
+          closeMonthlyView();
+        }
+      }, 320);
+    }
+
+    function setMonthlyViewMode(mode) {
+      monthlyViewState = mode;
+      const panel = document.getElementById('monthlySheetPanel');
+      const backdrop = document.getElementById('monthlyBackdrop');
+      const fabBtn = document.getElementById('monthlyFabBtn');
+      const modePill = document.getElementById('monthlyModePill');
+      const pinText = document.getElementById('monthlyPinText');
+
+      if (mode === 'closed') {
+        panel.classList.remove('is-visible');
+        backdrop.classList.remove('is-hover-visible', 'is-pinned-visible');
+        fabBtn.classList.remove('is-open');
+        fabBtn.setAttribute('aria-expanded', 'false');
+      } else if (mode === 'hover') {
+        panel.classList.add('is-visible');
+        backdrop.classList.remove('is-pinned-visible');
+        backdrop.classList.add('is-hover-visible');
+        fabBtn.classList.add('is-open');
+        fabBtn.setAttribute('aria-expanded', 'true');
+        modePill.className = 'monthly-mode-pill';
+        modePill.innerHTML = '<i class="fa-regular fa-eye me-1"></i>Mode Sorot (Klik untuk kunci)';
+        if (pinText) pinText.textContent = 'Kunci';
+      } else if (mode === 'pinned') {
+        panel.classList.add('is-visible');
+        backdrop.classList.remove('is-hover-visible');
+        backdrop.classList.add('is-pinned-visible');
+        fabBtn.classList.add('is-open');
+        fabBtn.setAttribute('aria-expanded', 'true');
+        modePill.className = 'monthly-mode-pill is-pinned';
+        modePill.innerHTML = '<i class="fa-solid fa-thumbtack me-1"></i>Terkunci';
+        if (pinText) pinText.textContent = 'Lepas';
+      }
+    }
+
+    function togglePinMonthlyView() {
+      if (monthlyViewState === 'pinned') {
+        closeMonthlyView();
+      } else {
+        setMonthlyViewMode('pinned');
+      }
+    }
+
+    function closeMonthlyView() {
+      clearTimeout(hoverOpenTimer);
+      clearTimeout(hoverCloseTimer);
+      setMonthlyViewMode('closed');
+    }
+
+    // Membuka panel Spreadsheet Full 1 Bulan dan otomatis menampilkan bulan yang sama dengan dashboard utama
+    function openMonthlyView(mode) {
+      if (!globalData) {
+        showSyncToast('Data jadwal sedang dimuat, silakan tunggu sebentar.', 'info');
+        return;
+      }
+
+      monthlySelectedSheet = globalData.currentSheet;
+
+      syncMonthlySheetSelectOptions(globalData.availableSheets || []);
+      const sheetSelect = document.getElementById('monthlySheetSelect');
+      if (sheetSelect && monthlySelectedSheet) {
+        sheetSelect.value = monthlySelectedSheet;
+      }
+
+      setMonthlyViewMode(mode || 'pinned');
+      ensureMonthlySheetLoadedAndRender(monthlySelectedSheet);
+    }
+
+    function onMonthlySheetChange() {
+      const sheetSelect = document.getElementById('monthlySheetSelect');
+      if (!sheetSelect) return;
+      monthlySelectedSheet = sheetSelect.value;
+      if (monthlyViewState === 'hover') {
+        setMonthlyViewMode('pinned');
+      }
+      ensureMonthlySheetLoadedAndRender(monthlySelectedSheet);
+    }
+
+    function switchMonthlyToCurrentRunningMonth() {
+      if (!globalData) return;
+      monthlySelectedSheet = globalData.currentSheet;
+      const sheetSelect = document.getElementById('monthlySheetSelect');
+      if (sheetSelect) sheetSelect.value = monthlySelectedSheet;
+      ensureMonthlySheetLoadedAndRender(monthlySelectedSheet);
+    }
+
+    // Memastikan data bulan yang dipilih tersedia di cache; jika belum, ambil dari Spreadsheet
+    function ensureMonthlySheetLoadedAndRender(sheetName) {
+      const container = document.getElementById('monthlyTableContainer');
+      updateMonthlyHeaderBadges(sheetName);
+
+      if (sheetCache[sheetName]) {
+        renderMonthlySpreadsheet(true);
+        return;
+      }
+
+      if (!isGasEnvironment) {
+        const demoData = buildPreviewDemoData(sheetName);
+        sheetCache[demoData.currentSheet] = demoData;
+        renderMonthlySpreadsheet(true);
+        return;
+      }
+
+      isMonthlyLoading = true;
+      container.innerHTML =
+        '<div class="d-flex justify-content-center align-items-center h-100 text-muted">' +
+          '<div class="text-center py-5">' +
+            '<div class="spinner-border text-primary mb-2" role="status"></div>' +
+            '<div>Memuat jadwal lengkap 1 bulan (' + escapeHtml(sheetName) + ')...</div>' +
+          '</div>' +
+        '</div>';
+
+      try {
+        google.script.run
+          .withSuccessHandler(function(data) {
+            isMonthlyLoading = false;
+            sheetCache[data.currentSheet] = data;
+            if (monthlySelectedSheet === sheetName || monthlySelectedSheet === data.currentSheet) {
+              monthlySelectedSheet = data.currentSheet;
+              renderMonthlySpreadsheet(true);
+            }
+          })
+          .withFailureHandler(function(err) {
+            isMonthlyLoading = false;
+            container.innerHTML =
+              '<div class="p-4 text-center">' +
+                '<div class="alert alert-danger d-inline-block">Gagal memuat jadwal bulan ' + escapeHtml(sheetName) + ': ' +
+                escapeHtml(err && err.message ? err.message : 'Kesalahan jaringan') + '</div>' +
+              '</div>';
+          })
+          .getInitialData(sheetName, false);
+      } catch (err) {
+        isMonthlyLoading = false;
+        container.innerHTML =
+          '<div class="p-4 text-center text-danger">Terjadi kesalahan: ' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function updateMonthlyHeaderBadges(sheetName) {
+      const badge = document.getElementById('monthlyActiveSheetBadge');
+      const backBtn = document.getElementById('btnBackToCurrentMonth');
+      const activeDashboardSheet = globalData ? globalData.currentSheet : '';
+
+      if (badge) {
+        const isSameAsDashboard = sheetName && activeDashboardSheet && sheetName === activeDashboardSheet;
+        badge.textContent = isSameAsDashboard ? (sheetName + ' • Aktif') : (sheetName || '-');
+      }
+      if (backBtn) {
+        backBtn.style.display = (activeDashboardSheet && sheetName !== activeDashboardSheet) ? 'inline-block' : 'none';
+      }
+    }
+
+    function classifyShiftCell(rawCode) {
+      const code = (rawCode || 'OFF').trim().toUpperCase();
+      const hasStar = code.includes('*');
+      const base = code.replace(/\*/g, '').trim();
+
+      let cls = 'cell-shift-OFF';
+      let countsAs = 'OFF';
+
+      if (base === 'P') {
+        cls = 'cell-shift-P';
+        countsAs = 'P';
+      } else if (base === 'MD' || base === 'MIDDLE') {
+        cls = 'cell-shift-MD';
+        countsAs = 'P';
+      } else if (base === 'S') {
+        cls = 'cell-shift-S';
+        countsAs = 'S';
+      } else if (base === 'PS' || base === 'P/S' || base === 'P-S') {
+        cls = 'cell-shift-PS';
+        countsAs = 'PS';
+      } else if (base === 'M') {
+        cls = 'cell-shift-M';
+        countsAs = 'M';
+      } else if (base === 'L' || base === 'LL' || base === 'OFF' || base === '-' || base === '') {
+        cls = 'cell-shift-OFF';
+        countsAs = 'OFF';
+      } else {
+        cls = 'cell-shift-LEAVE';
+        countsAs = 'OFF';
+      }
+
+      const display = (code === 'OFF' || code === '') ? '-' : code;
+      const isLongText = display.length >= 3;
+
+      return {
+        display: display,
+        raw: code,
+        className: cls + (hasStar ? ' cell-shift-star' : '') + (isLongText ? ' cell-shift-long' : ''),
+        countsAs: countsAs
+      };
+    }
+
+    function renderMonthlySpreadsheet(shouldAutoScroll) {
+      const container = document.getElementById('monthlyTableContainer');
+      if (!container) return;
+
+      const dataset = sheetCache[monthlySelectedSheet] || globalData;
+      if (!dataset || !dataset.staffList) {
+        container.innerHTML = '<div class="p-4 text-center text-muted">Data jadwal tidak tersedia.</div>';
+        return;
+      }
+
+      updateMonthlyHeaderBadges(dataset.currentSheet);
+
+      const days = dataset.availableDays || [];
+      const unitFilter = document.getElementById('monthlyUnitFilter') ? document.getElementById('monthlyUnitFilter').value : 'ALL';
+      const searchQ = document.getElementById('monthlySearchInput') ? document.getElementById('monthlySearchInput').value.toLowerCase().trim() : '';
+
+      const parsedYM = parseSheetYearMonth(dataset.currentSheet);
+      const now = new Date();
+      const isCurrentRealMonth = Boolean(
+        parsedYM &&
+        parsedYM.year === now.getFullYear() &&
+        parsedYM.monthIndex === now.getMonth()
+      );
+      const todayDate = now.getDate();
+
+      // Tangkap tanggal yang sedang dipilih di dashboard utama jika bulan sama
+      const activeDashboardDay = (globalData && dataset.currentSheet === globalData.currentSheet)
+        ? Number(document.getElementById('dateSelect').value)
+        : null;
+
+      // Filter & urutkan staf berdasarkan hirarki unit asli spreadsheet
+      const filteredStaff = dataset.staffList
+        .map(st => ({
+          ...st,
+          cleanGroup: normalizeUnitLabel(st.group) || 'LAINNYA'
+        }))
+        .filter(st => {
+          if (unitFilter !== 'ALL' && st.cleanGroup !== unitFilter) return false;
+          if (searchQ) {
+            const matchName = st.name.toLowerCase().includes(searchQ);
+            const matchRole = (st.role || '').toLowerCase().includes(searchQ);
+            const matchGroup = st.cleanGroup.toLowerCase().includes(searchQ);
+            if (!matchName && !matchRole && !matchGroup) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const rankA = getUnitRank(a.cleanGroup);
+          const rankB = getUnitRank(b.cleanGroup);
+          if (rankA !== rankB) return rankA - rankB;
+          return a.index - b.index;
+        });
+
+      if (days.length === 0 || filteredStaff.length === 0) {
+        container.innerHTML =
+          '<div class="p-5 text-center text-muted">' +
+            '<i class="fa-regular fa-folder-open fa-2x mb-2 d-block opacity-50"></i>' +
+            'Tidak ada data jadwal yang cocok dengan filter.' +
+          '</div>';
+        return;
+      }
+
+      // Hitung rekap harian (P, S, M) & total bulanan dari staf yang ditampilkan
+      const dailyTotals = { P: {}, S: {}, M: {} };
+      let grandP = 0;
+      let grandS = 0;
+      let grandM = 0;
+      let grandOff = 0;
+
+      days.forEach(d => {
+        dailyTotals.P[d] = 0;
+        dailyTotals.S[d] = 0;
+        dailyTotals.M[d] = 0;
+      });
+
+      // Colgroup eksplisit agar seluruh kolom tanggal memiliki lebar 100% seragam
+      const colgroupHtml =
+        '<colgroup>' +
+          '<col class="col-w-no">' +
+          '<col class="col-w-name">' +
+          '<col class="col-w-unit">' +
+          days.map(() => '<col class="col-w-day">').join('') +
+          '<col class="col-w-sum">' +
+          '<col class="col-w-sum">' +
+          '<col class="col-w-sum">' +
+          '<col class="col-w-sum">' +
+        '</colgroup>';
+
+      // Header kolom tanggal (termasuk hari Min-Sab & highlight akhir pekan / hari ini / tanggal aktif dashboard)
+      const dayMetaMap = {};
+      const dayHeaderHtml = days.map(d => {
+        let dowLabel = '';
+        let isWeekend = false;
+        if (parsedYM) {
+          const dt = new Date(parsedYM.year, parsedYM.monthIndex, d);
+          if (dt.getMonth() === parsedYM.monthIndex) {
+            const dow = dt.getDay();
+            dowLabel = DAY_OF_WEEK_ID[dow];
+            isWeekend = (dow === 0 || dow === 6);
+          }
+        }
+        const isToday = isCurrentRealMonth && d === todayDate;
+        const isSelectedDay = !isToday && activeDashboardDay === d;
+        dayMetaMap[d] = {
+          isWeekend: isWeekend,
+          isToday: isToday,
+          isSelectedDay: isSelectedDay,
+          dowLabel: dowLabel
+        };
+
+        const thClasses = [
+          'day-col-header',
+          isWeekend ? 'day-col-weekend' : '',
+          isSelectedDay ? 'day-col-selected' : '',
+          isToday ? 'day-col-today' : ''
+        ].filter(Boolean).join(' ');
+
+        const dayNote = isToday
+          ? ' (Hari Ini)'
+          : (isSelectedDay ? ' (Sedang Tampil di Dashboard)' : '');
+
+        return `<th class="${thClasses}" data-day="${d}" onclick="jumpToDayFromMonthly(${d})" title="Klik untuk melihat detail harian tanggal ${d} (${escapeHtml(dataset.currentSheet)})${dayNote}">` +
+          `<div>${d}</div>` +
+          (dowLabel ? `<span class="day-dow">${dowLabel}</span>` : '') +
+        `</th>`;
+      }).join('');
+
+      // Bangun baris-baris staf dikelompokkan per Unit/Zona
+      let lastGroup = null;
+      let rowNum = 0;
+      const totalColCount = 3 + days.length + 4;
+      const bodyRowsHtml = [];
+
+      filteredStaff.forEach(st => {
+        if (st.cleanGroup !== lastGroup) {
+          lastGroup = st.cleanGroup;
+          const gStyle = getUnitStyle(st.cleanGroup);
+          bodyRowsHtml.push(
+            `<tr class="monthly-group-row">` +
+              `<td colspan="3" class="monthly-group-sticky-cell">` +
+                `<span class="unit-tag-wrapper ${gStyle.themeClass}" style="padding: 1px 7px; font-size: 0.7rem;">` +
+                  `<i class="${gStyle.iconClass} unit-tag-icon"></i>` +
+                  `<span>${escapeHtml(st.cleanGroup)}</span>` +
+                `</span>` +
+              `</td>` +
+              `<td colspan="${totalColCount - 3}"></td>` +
+            `</tr>`
+          );
+        }
+
+        rowNum++;
+        let sumP = 0;
+        let sumS = 0;
+        let sumM = 0;
+        let sumOff = 0;
+
+        const cellsHtml = days.map(d => {
+          const info = classifyShiftCell(st.schedule[d]);
+          if (info.countsAs === 'P') {
+            sumP++;
+            grandP++;
+            dailyTotals.P[d]++;
+          } else if (info.countsAs === 'S') {
+            sumS++;
+            grandS++;
+            dailyTotals.S[d]++;
+          } else if (info.countsAs === 'PS') {
+            sumP++;
+            sumS++;
+            grandP++;
+            grandS++;
+            dailyTotals.P[d]++;
+            dailyTotals.S[d]++;
+          } else if (info.countsAs === 'M') {
+            sumM++;
+            grandM++;
+            dailyTotals.M[d]++;
+          } else {
+            sumOff++;
+            grandOff++;
+          }
+
+          const meta = dayMetaMap[d];
+          const isPj = isStaffPjOnDay(d, st.name, dataset);
+          const effectiveUnit = getEffectiveUnit(st, d, dataset);
+          const isOverridden = effectiveUnit !== st.cleanGroup;
+
+          const tdClasses = [
+            'cell-shift',
+            info.className,
+            meta.isSelectedDay ? 'day-col-selected' : '',
+            meta.isToday ? 'day-col-today' : ''
+          ].filter(Boolean).join(' ');
+
+          const tooltipParts = [
+            st.name + ' • Tgl ' + d + ' ' + dataset.currentSheet,
+            'Shift: ' + info.raw
+          ];
+          if (isOverridden) tooltipParts.push('Penempatan: ' + effectiveUnit);
+          if (isPj) tooltipParts.push('PJ Area');
+
+          const pjDot = isPj ? '<span class="cell-pj-dot" aria-hidden="true"></span>' : '';
+          const overrideDot = isOverridden ? '<span class="cell-override-dot" aria-hidden="true"></span>' : '';
+
+          return `<td class="${tdClasses}" onclick="jumpToDayFromMonthly(${d})" title="${escapeHtml(tooltipParts.join(' | '))}">${escapeHtml(info.display)}${pjDot}${overrideDot}</td>`;
+        }).join('');
+
+        const uStyle = getUnitStyle(st.cleanGroup);
+        bodyRowsHtml.push(
+          `<tr class="staff-matrix-row">` +
+            `<td class="col-sticky-no">${rowNum}</td>` +
+            `<td class="col-sticky-name" title="${escapeHtml(st.name + (st.role ? ' — ' + st.role : ''))}">` +
+              `<strong>${escapeHtml(st.name)}</strong>` +
+            `</td>` +
+            `<td class="col-sticky-unit">` +
+              `<span class="unit-tag-wrapper ${uStyle.themeClass}" style="padding: 1px 5px; font-size: 0.64rem; max-width: 100%; overflow: hidden;">` +
+                `<i class="${uStyle.iconClass} unit-tag-icon" style="font-size: 0.62rem;"></i>` +
+                `<span style="overflow: hidden; text-overflow: ellipsis;">${escapeHtml(st.cleanGroup)}</span>` +
+              `</span>` +
+            `</td>` +
+            cellsHtml +
+            `<td class="col-summary-cell text-success">${sumP}</td>` +
+            `<td class="col-summary-cell text-warning-emphasis">${sumS}</td>` +
+            `<td class="col-summary-cell text-primary">${sumM}</td>` +
+            `<td class="col-summary-cell text-secondary">${sumOff}</td>` +
+          `</tr>`
+        );
+      });
+
+      // Baris Footer Rekap Total Per Shift Per Tanggal + Total Bulanan di kolom kanan
+      const buildFooterRow = (shiftKey, label, rowClass) => {
+        const dayCells = days.map(d => {
+          const meta = dayMetaMap[d];
+          const cls = meta.isToday ? 'day-col-today' : (meta.isSelectedDay ? 'day-col-selected' : '');
+          return `<td class="${cls}">${dailyTotals[shiftKey][d]}</td>`;
+        }).join('');
+
+        const summaryTail = shiftKey === 'P'
+          ? `<td>${grandP}</td><td></td><td></td><td></td>`
+          : (shiftKey === 'S'
+            ? `<td></td><td>${grandS}</td><td></td><td></td>`
+            : `<td></td><td></td><td>${grandM}</td><td>${grandOff}</td>`);
+
+        return `<tr class="${rowClass}">` +
+          `<td colspan="3" class="summary-sticky-label">${label}</td>` +
+          dayCells +
+          summaryTail +
+        `</tr>`;
+      };
+
+      const compactClass = isMonthlyCompact ? ' is-compact' : '';
+      container.innerHTML =
+        `<table class="monthly-table${compactClass}" id="monthlySpreadsheetTable" style="--days-count: ${days.length};">` +
+          colgroupHtml +
+          `<thead>` +
+            `<tr>` +
+              `<th class="col-sticky-no">No</th>` +
+              `<th class="col-sticky-name">Nama Petugas (${filteredStaff.length})</th>` +
+              `<th class="col-sticky-unit">Unit</th>` +
+              dayHeaderHtml +
+              `<th class="col-summary-header" title="Total Dinas Pagi (termasuk MD &amp; PS)">ΣP</th>` +
+              `<th class="col-summary-header" title="Total Dinas Sore (termasuk PS)">ΣS</th>` +
+              `<th class="col-summary-header" title="Total Dinas Malam">ΣM</th>` +
+              `<th class="col-summary-header" title="Total Libur / Cuti / OFF">Off</th>` +
+            `</tr>` +
+          `</thead>` +
+          `<tbody>` +
+            bodyRowsHtml.join('') +
+          `</tbody>` +
+          `<tfoot>` +
+            buildFooterRow('P', 'Total Pagi (P/MD/PS)', 'summary-row-P') +
+            buildFooterRow('S', 'Total Sore (S/PS)', 'summary-row-S') +
+            buildFooterRow('M', 'Total Malam (M)', 'summary-row-M') +
+          `</tfoot>` +
+        `</table>`;
+
+      // Hanya gulir otomatis saat panel baru dibuka / ganti bulan agar filter & pencarian tidak loncat
+      if (shouldAutoScroll) {
+        setTimeout(function() {
+          scrollMonthlyToToday(true);
+        }, 40);
+      }
+    }
+
+    function scrollMonthlyToToday(isSilent) {
+      const container = document.getElementById('monthlyTableContainer');
+      if (!container) return;
+
+      const todayHeader = container.querySelector('th.day-col-today');
+      const selectedHeader = isSilent ? container.querySelector('th.day-col-selected') : null;
+      const targetHeader = todayHeader || selectedHeader;
+
+      if (targetHeader) {
+        const stickyUnitHeader = container.querySelector('th.col-sticky-unit');
+        const stickyWidth = stickyUnitHeader
+          ? (stickyUnitHeader.offsetLeft + stickyUnitHeader.offsetWidth + 12)
+          : 340;
+        const targetLeft = Math.max(0, targetHeader.offsetLeft - stickyWidth);
+        container.scrollTo({ left: targetLeft, behavior: isSilent ? 'auto' : 'smooth' });
+      } else if (!isSilent) {
+        showSyncToast('Kolom hari ini berada pada bulan berjalan.', 'info');
+      }
+    }
+
+    function toggleMonthlyCompactMode() {
+      isMonthlyCompact = !isMonthlyCompact;
+      const btn = document.getElementById('monthlyCompactBtn');
+      const text = document.getElementById('monthlyCompactText');
+      const table = document.getElementById('monthlySpreadsheetTable');
+
+      if (table) {
+        table.classList.toggle('is-compact', isMonthlyCompact);
+      }
+      if (btn && text) {
+        btn.className = isMonthlyCompact ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-outline-secondary';
+        text.textContent = isMonthlyCompact ? 'Normal' : 'Ringkas';
+      }
+    }
+
+    // Klik tanggal atau sel pada Spreadsheet 1 Bulan -> langsung lompat ke tampilan harian tanggal tersebut
+    function jumpToDayFromMonthly(day) {
+      const targetSheet = monthlySelectedSheet || (globalData ? globalData.currentSheet : '');
+      closeMonthlyView();
+
+      if (globalData && targetSheet && targetSheet !== globalData.currentSheet) {
+        const monthSelect = document.getElementById('monthSelect');
+        if (monthSelect) monthSelect.value = targetSheet;
+        loadSheetData(targetSheet, false, Number(day), false);
+      } else {
+        const dateSelect = document.getElementById('dateSelect');
+        if (dateSelect) {
+          dateSelect.value = Number(day);
+          renderSchedule();
+        }
+      }
+      showSyncToast('Menampilkan jadwal harian Tanggal ' + day + ' (' + targetSheet + ').', 'info');
+    }
+
+    // Ekspor Spreadsheet 1 Bulan ke file CSV (kompatibel penuh dengan Excel & Google Sheets)
+    function exportMonthlyCsv() {
+      const dataset = sheetCache[monthlySelectedSheet] || globalData;
+      if (!dataset || !dataset.staffList) return;
+
+      const days = dataset.availableDays || [];
+      const csvEscape = (val) => '"' + String(val === null || val === undefined ? '' : val).replace(/"/g, '""') + '"';
+
+      const headers = ['No', 'Nama Petugas', 'NIK', 'Jabatan', 'Unit'].concat(
+        days.map(d => 'Tgl ' + d),
+        ['Total P', 'Total S', 'Total M', 'Total Off']
+      );
+
+      const rows = [headers.map(csvEscape).join(',')];
+      const dailyTotals = { P: {}, S: {}, M: {} };
+      let grandP = 0, grandS = 0, grandM = 0, grandOff = 0;
+
+      days.forEach(d => {
+        dailyTotals.P[d] = 0;
+        dailyTotals.S[d] = 0;
+        dailyTotals.M[d] = 0;
+      });
+
+      const sorted = [...dataset.staffList].sort((a, b) => {
+        const rankA = getUnitRank(a.group);
+        const rankB = getUnitRank(b.group);
+        if (rankA !== rankB) return rankA - rankB;
+        return a.index - b.index;
+      });
+
+      sorted.forEach((st, idx) => {
+        let sumP = 0, sumS = 0, sumM = 0, sumOff = 0;
+        const shiftCols = days.map(d => {
+          const info = classifyShiftCell(st.schedule[d]);
+          if (info.countsAs === 'P') {
+            sumP++; grandP++; dailyTotals.P[d]++;
+          } else if (info.countsAs === 'S') {
+            sumS++; grandS++; dailyTotals.S[d]++;
+          } else if (info.countsAs === 'PS') {
+            sumP++; sumS++; grandP++; grandS++;
+            dailyTotals.P[d]++; dailyTotals.S[d]++;
+          } else if (info.countsAs === 'M') {
+            sumM++; grandM++; dailyTotals.M[d]++;
+          } else {
+            sumOff++; grandOff++;
+          }
+          return info.raw === 'OFF' ? '-' : info.raw;
+        });
+
+        const line = [
+          idx + 1,
+          st.name,
+          st.nik || '',
+          st.role || '',
+          normalizeUnitLabel(st.group)
+        ].concat(shiftCols, [sumP, sumS, sumM, sumOff]);
+
+        rows.push(line.map(csvEscape).join(','));
+      });
+
+      // Tambahkan baris rekap total P/S/M harian di bagian bawah CSV
+      rows.push(['', 'Total Pagi (P/MD/PS)', '', '', ''].concat(days.map(d => dailyTotals.P[d]), [grandP, '', '', '']).map(csvEscape).join(','));
+      rows.push(['', 'Total Sore (S/PS)', '', '', ''].concat(days.map(d => dailyTotals.S[d]), ['', grandS, '', '']).map(csvEscape).join(','));
+      rows.push(['', 'Total Malam (M)', '', '', ''].concat(days.map(d => dailyTotals.M[d]), ['', '', grandM, grandOff]).map(csvEscape).join(','));
+
+      try {
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const safePeriod = (dataset.currentSheet || 'IGD').replace(/[^a-zA-Z0-9_-]/g, '_');
+        link.href = url;
+        link.download = 'Jadwal_IGD_Full_1_Bulan_' + safePeriod + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showSyncToast('Spreadsheet 1 bulan berhasil diunduh (.CSV)!', 'success');
+      } catch (err) {
+        showSyncToast('Gagal mengekspor CSV: ' + err.message, 'danger');
+      }
+    }
+
+    // Mencetak tampilan Spreadsheet Full 1 Bulan dalam format Landscape
+    function printMonthlySpreadsheet() {
+      if (monthlyViewState === 'closed') return;
+      setMonthlyViewMode('pinned');
+      document.body.classList.add('is-printing-monthly');
+      setTimeout(function() {
+        window.print();
+        setTimeout(function() {
+          document.body.classList.remove('is-printing-monthly');
+        }, 500);
+      }, 60);
+    }
+  </script>
+</body>
+</html>
