@@ -1415,6 +1415,16 @@
           <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-P" onclick="setShiftFilter('P')">Pagi (P)</span>
           <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-S" onclick="setShiftFilter('S')">Sore (S)</span>
           <span class="badge rounded-pill bg-light text-dark border filter-chip" id="chip-M" onclick="setShiftFilter('M')">Malam (M)</span>
+          <button
+            id="resetDayBtn"
+            type="button"
+            class="btn btn-outline-danger btn-sm py-0 px-2 ms-1"
+            style="display: none; font-size: 0.72rem;"
+            onclick="resetCurrentDayOverrides()"
+            title="Kembalikan penempatan unit &amp; PJ Area tanggal ini ke bawaan Spreadsheet"
+          >
+            <i class="fa-solid fa-rotate-left me-1"></i>Reset Area Hari Ini
+          </button>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <small class="text-muted me-1" id="lastSyncInfo">
@@ -1605,6 +1615,30 @@
 
   <script>
     /* =========================================================================
+       KONFIGURASI ENDPOINT GOOGLE APPS SCRIPT (GITHUB / VERCEL)
+       ========================================================================= */
+    // Ganti placeholder di bawah ini dengan URL Web App hasil Deploy Apps Script Anda (akhiran /exec)
+    const DEFAULT_GAS_API = 'https://script.google.com/macros/s/AKfycbyh_FZiRJrrJzcdy8LkaZOQupgD9BczDm0d8OpHJhK264pyPRRRTRQuD8elgvIfGEgp/exec';
+
+    function resolveGasApiUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const queryApi = params.get('api');
+        if (queryApi && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(queryApi.trim())) {
+          return queryApi.trim();
+        }
+      } catch (e) {}
+      return (DEFAULT_GAS_API || '').trim();
+    }
+
+    const GAS_API_URL = resolveGasApiUrl();
+    const isValidGasApiUrl = Boolean(
+      GAS_API_URL &&
+      /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(GAS_API_URL) &&
+      !GAS_API_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA')
+    );
+
+    /* =========================================================================
        STATE GLOBAL & KONFIGURASI UTAMA
        ========================================================================= */
     let globalData = null;
@@ -1614,18 +1648,19 @@
     const sheetCache = {};
     const LOCAL_STORAGE_KEY = 'IGD_DASHBOARD_FAST_CACHE_V6';
 
-    // Deteksi apakah berjalan di lingkungan Google Apps Script atau Pratinjau Offline
+    // Deteksi apakah berjalan di lingkungan Google Apps Script Native atau GitHub/Vercel API Mode
     const isGasEnvironment = (
       typeof google !== 'undefined' &&
       google.script &&
       google.script.run
     );
+    const canUseRemoteBackend = isGasEnvironment || isValidGasApiUrl;
 
     // State Panel Spreadsheet Full 1 Bulan
     let monthlyViewState = 'closed'; // 'closed' | 'hover' | 'pinned'
     let monthlySelectedSheet = '';
     let isMonthlyCompact = false;
-    let isMonthlyLoading = false;
+    let monthlyRequestSeq = 0;
     let hoverOpenTimer = null;
     let hoverCloseTimer = null;
 
@@ -1700,6 +1735,177 @@
     const DAY_OF_WEEK_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
     /* =========================================================================
+       ADAPTER BACKEND HYBRID (GOOGLE APPS SCRIPT NATIVE & VERCEL/GITHUB FETCH)
+       ========================================================================= */
+    async function callGasGet(params) {
+      const url = new URL(GAS_API_URL);
+      Object.keys(params || {}).forEach(k => {
+        if (params[k] !== undefined && params[k] !== null) {
+          url.searchParams.set(k, String(params[k]));
+        }
+      });
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        redirect: 'follow'
+      });
+
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status + ' saat menghubungi server Apps Script.');
+      }
+
+      const text = await response.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Respon server bukan JSON valid. Pastikan Deployment Web App diakses oleh "Anyone" (Siapa saja) dan memakai kode.js terbaru.');
+      }
+
+      if (parsed && parsed.success === false) {
+        throw new Error(parsed.error || 'Terjadi kesalahan pada server Apps Script.');
+      }
+
+      return parsed && parsed.data !== undefined ? parsed.data : parsed;
+    }
+
+    async function callGasPost(payload) {
+      // Menggunakan text/plain agar menjadi CORS simple request (tanpa preflight OPTIONS yang ditolak GAS)
+      const response = await fetch(GAS_API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status + ' saat menyimpan perubahan.');
+      }
+
+      const text = await response.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Respon penyimpanan bukan JSON valid.');
+      }
+
+      if (parsed && parsed.success === false) {
+        throw new Error(parsed.error || 'Gagal menyimpan perubahan di server.');
+      }
+
+      return parsed;
+    }
+
+    function apiGetInitialData(sheetName, isForceSync) {
+      if (isGasEnvironment) {
+        return new Promise((resolve, reject) => {
+          try {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .getInitialData(sheetName || '', Boolean(isForceSync));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      if (isValidGasApiUrl) {
+        return callGasGet({
+          action: 'getInitialData',
+          sheetName: sheetName || '',
+          forceSync: isForceSync ? 'true' : 'false',
+          _t: isForceSync ? Date.now() : undefined
+        });
+      }
+
+      return Promise.resolve(buildPreviewDemoData(sheetName));
+    }
+
+    function apiSaveUnitOverride(sheetName, day, staffName, newUnit) {
+      if (isGasEnvironment) {
+        return new Promise((resolve, reject) => {
+          try {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .saveUnitOverride(sheetName, day, staffName, newUnit);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      if (isValidGasApiUrl) {
+        return callGasPost({
+          action: 'saveUnitOverride',
+          sheetName: sheetName,
+          day: day,
+          staffName: staffName,
+          newUnit: newUnit
+        });
+      }
+
+      return Promise.resolve({ success: true, preview: true });
+    }
+
+    function apiSavePjAreaOverride(sheetName, day, shift, unit, staffName) {
+      if (isGasEnvironment) {
+        return new Promise((resolve, reject) => {
+          try {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .savePjAreaOverride(sheetName, day, shift, unit, staffName);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      if (isValidGasApiUrl) {
+        return callGasPost({
+          action: 'savePjAreaOverride',
+          sheetName: sheetName,
+          day: day,
+          shift: shift,
+          unit: unit,
+          staffName: staffName
+        });
+      }
+
+      return Promise.resolve({ success: true, preview: true });
+    }
+
+    function apiResetDayOverrides(sheetName, day) {
+      if (isGasEnvironment) {
+        return new Promise((resolve, reject) => {
+          try {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .resetDayOverrides(sheetName, day);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      if (isValidGasApiUrl) {
+        return callGasPost({
+          action: 'resetDayOverrides',
+          sheetName: sheetName,
+          day: day
+        });
+      }
+
+      return Promise.resolve({ success: true, preview: true });
+    }
+
+    /* =========================================================================
        FUNGSI UTILITAS & SANITASI HTML
        ========================================================================= */
     function escapeHtml(value) {
@@ -1710,6 +1916,12 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    // Encode aman untuk parameter string di dalam atribut onclick/onchange (termasuk nama ber-apostrof mis. Syafi'i / Ma'ruf)
+    function encodeJsAttr(value) {
+      return encodeURIComponent(value === null || value === undefined ? '' : String(value))
+        .replace(/'/g, '%27');
     }
 
     function getUnitStyle(unitName) {
@@ -1801,7 +2013,7 @@
       return (globalData && globalData.currentSheet) ? globalData.currentSheet : availableSheets[0];
     }
 
-    // Membuat data pratinjau realistis hanya saat dibuka di luar Google Apps Script (Preview Mode)
+    // Membuat data pratinjau realistis hanya saat DEFAULT_GAS_API belum diisi dan dibuka di luar GAS
     function buildPreviewDemoData(requestedSheetName) {
       const now = new Date();
       const curMonthIdx = now.getMonth();
@@ -1882,7 +2094,7 @@
         staffList: staffList,
         unitOverrides: {},
         pjAreaOverrides: {},
-        lastSynced: nowTime + ' (Pratinjau)'
+        lastSynced: nowTime + ' (Mode Pratinjau)'
       };
     }
 
@@ -1895,7 +2107,7 @@
 
       try {
         const savedRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (savedRaw && isGasEnvironment) {
+        if (savedRaw && canUseRemoteBackend) {
           const parsedLocal = JSON.parse(savedRaw);
           if (parsedLocal && parsedLocal.staffList) {
             sheetCache[parsedLocal.currentSheet] = parsedLocal;
@@ -1906,11 +2118,15 @@
         // Abaikan error pembacaan cache lokal
       }
 
+      if (!canUseRemoteBackend) {
+        showSyncToast('Mode Pratinjau aktif. Isi DEFAULT_GAS_API untuk sinkron ke Google Sheets.', 'warning');
+      }
+
       loadSheetData('', false, null, Boolean(globalData));
     });
 
     function saveToLocalCache(data) {
-      if (!isGasEnvironment) return;
+      if (!canUseRemoteBackend) return;
       try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
       } catch (e) {
@@ -1957,45 +2173,31 @@
       syncBtn.disabled = true;
       syncIcon.classList.add('spin-active');
 
-      if (!isGasEnvironment) {
-        setTimeout(function() {
-          const demoData = buildPreviewDemoData(selectedSheet);
-          sheetCache[demoData.currentSheet] = demoData;
-          initApp(demoData, currentSelectedDay);
+      apiGetInitialData(selectedSheet, true)
+        .then(function(data) {
+          sheetCache[data.currentSheet] = data;
+          saveToLocalCache(data);
+          initApp(data, currentSelectedDay);
           if (monthlyViewState !== 'closed') {
             renderMonthlySpreadsheet();
           }
           syncBtn.disabled = false;
           syncIcon.classList.remove('spin-active');
-          showSyncToast('Data pratinjau berhasil diperbarui!', 'success');
-        }, 350);
-        return;
-      }
-
-      try {
-        google.script.run
-          .withSuccessHandler(function(data) {
-            sheetCache[data.currentSheet] = data;
-            saveToLocalCache(data);
-            initApp(data, currentSelectedDay);
-            if (monthlyViewState !== 'closed') {
-              renderMonthlySpreadsheet();
-            }
-            syncBtn.disabled = false;
-            syncIcon.classList.remove('spin-active');
-            showSyncToast('Jadwal & pertukaran dinas berhasil disinkronkan!', 'success');
-          })
-          .withFailureHandler(function(err) {
-            syncBtn.disabled = false;
-            syncIcon.classList.remove('spin-active');
-            showSyncToast('Gagal menyinkronkan data: ' + (err && err.message ? err.message : 'Kesalahan jaringan'), 'danger');
-          })
-          .getInitialData(selectedSheet, true);
-      } catch (err) {
-        syncBtn.disabled = false;
-        syncIcon.classList.remove('spin-active');
-        showSyncToast('Gagal menghubungi server: ' + err.message, 'danger');
-      }
+          showSyncToast(
+            canUseRemoteBackend
+              ? 'Jadwal & pertukaran dinas berhasil disinkronkan!'
+              : 'Data pratinjau berhasil diperbarui!',
+            'success'
+          );
+        })
+        .catch(function(err) {
+          syncBtn.disabled = false;
+          syncIcon.classList.remove('spin-active');
+          showSyncToast(
+            'Gagal menyinkronkan data: ' + (err && err.message ? err.message : 'Kesalahan jaringan'),
+            'danger'
+          );
+        });
     }
 
     function loadSheetData(sheetName, forceRefresh, preserveDay, isSilentBackground) {
@@ -2009,38 +2211,22 @@
         document.getElementById('contentArea').style.display = 'none';
       }
 
-      if (!isGasEnvironment) {
-        const demoData = buildPreviewDemoData(sheetName);
-        sheetCache[demoData.currentSheet] = demoData;
-        const activeDay = preserveDay || (globalData ? Number(document.getElementById('dateSelect').value) : null);
-        initApp(demoData, activeDay);
-        return;
-      }
-
-      try {
-        google.script.run
-          .withSuccessHandler(function(data) {
-            sheetCache[data.currentSheet] = data;
-            saveToLocalCache(data);
-            const activeDay = preserveDay || (globalData ? Number(document.getElementById('dateSelect').value) : null);
-            initApp(data, activeDay);
-          })
-          .withFailureHandler(function(err) {
-            if (!isSilentBackground) {
-              document.getElementById('loading').innerHTML =
-                '<div class="alert alert-danger">Gagal memuat data: ' + escapeHtml(err && err.message ? err.message : 'Kesalahan server') +
-                ' <button class="btn btn-sm btn-danger ms-2" onclick="location.reload()">Muat Ulang</button></div>';
-            } else {
-              showSyncToast('Gagal memperbarui data di latar belakang.', 'warning');
-            }
-          })
-          .getInitialData(sheetName, Boolean(forceRefresh));
-      } catch (err) {
-        if (!isSilentBackground) {
-          document.getElementById('loading').innerHTML =
-            '<div class="alert alert-danger">Terjadi kesalahan: ' + escapeHtml(err.message) + '</div>';
-        }
-      }
+      apiGetInitialData(sheetName, Boolean(forceRefresh))
+        .then(function(data) {
+          sheetCache[data.currentSheet] = data;
+          saveToLocalCache(data);
+          const activeDay = preserveDay || (globalData ? Number(document.getElementById('dateSelect').value) : null);
+          initApp(data, activeDay);
+        })
+        .catch(function(err) {
+          if (!isSilentBackground) {
+            document.getElementById('loading').innerHTML =
+              '<div class="alert alert-danger">Gagal memuat data: ' + escapeHtml(err && err.message ? err.message : 'Kesalahan server') +
+              ' <button class="btn btn-sm btn-danger ms-2" onclick="location.reload()">Muat Ulang</button></div>';
+          } else {
+            showSyncToast('Gagal memperbarui data di latar belakang.', 'warning');
+          }
+        });
     }
 
     function initApp(data, preserveDay) {
@@ -2122,6 +2308,16 @@
     function goToToday() {
       if (!globalData) return;
       const today = new Date().getDate();
+      const runningSheet = findCurrentMonthSheet(globalData.availableSheets || []);
+
+      // Jika pengguna sedang melihat bulan lain, otomatis kembali ke bulan berjalan + tanggal hari ini
+      if (runningSheet && runningSheet !== globalData.currentSheet) {
+        const monthSelect = document.getElementById('monthSelect');
+        if (monthSelect) monthSelect.value = runningSheet;
+        loadSheetData(runningSheet, false, today, false);
+        return;
+      }
+
       const select = document.getElementById('dateSelect');
       if (globalData.availableDays.includes(today)) {
         select.value = today;
@@ -2326,6 +2522,58 @@
       return false;
     }
 
+    function hasOverridesForDay(day) {
+      if (!globalData) return false;
+      const unitMap = globalData.unitOverrides ? globalData.unitOverrides[day] : null;
+      if (unitMap && Object.keys(unitMap).length > 0) return true;
+
+      const pjDay = globalData.pjAreaOverrides ? globalData.pjAreaOverrides[day] : null;
+      if (pjDay) {
+        const shifts = Object.keys(pjDay);
+        for (let i = 0; i < shifts.length; i++) {
+          if (pjDay[shifts[i]] && Object.keys(pjDay[shifts[i]]).length > 0) return true;
+        }
+      }
+      return false;
+    }
+
+    function updateResetDayButtonVisibility(selectedDay) {
+      const btn = document.getElementById('resetDayBtn');
+      if (!btn) return;
+      btn.style.display = hasOverridesForDay(selectedDay) ? 'inline-block' : 'none';
+    }
+
+    function resetCurrentDayOverrides() {
+      if (!globalData) return;
+      const selectedDay = document.getElementById('dateSelect').value;
+      const currentSheet = globalData.currentSheet;
+
+      if (!confirm('Kembalikan seluruh penempatan area & PJ Area pada Tanggal ' + selectedDay + ' (' + currentSheet + ') sesuai bawaan Spreadsheet?')) {
+        return;
+      }
+
+      if (globalData.unitOverrides && globalData.unitOverrides[selectedDay]) {
+        delete globalData.unitOverrides[selectedDay];
+      }
+      if (globalData.pjAreaOverrides && globalData.pjAreaOverrides[selectedDay]) {
+        delete globalData.pjAreaOverrides[selectedDay];
+      }
+
+      saveToLocalCache(globalData);
+      renderSchedule();
+      if (monthlyViewState !== 'closed' && monthlySelectedSheet === currentSheet) {
+        renderMonthlySpreadsheet();
+      }
+
+      apiResetDayOverrides(currentSheet, selectedDay)
+        .then(function() {
+          showSyncToast('Penempatan & PJ Area tanggal ' + selectedDay + ' dikembalikan ke bawaan Spreadsheet.', 'info');
+        })
+        .catch(function(err) {
+          showSyncToast('Gagal mereset di server: ' + (err && err.message ? err.message : 'Kesalahan jaringan'), 'danger');
+        });
+    }
+
     // Menunjuk atau membatalkan PJ Area pada shift & unit tertentu, otomatis menaikkan urutan ke paling atas
     function togglePjArea(shift, encodedUnit, encodedName) {
       const unit = decodeURIComponent(encodedUnit);
@@ -2357,11 +2605,11 @@
       if (monthlyViewState !== 'closed' && monthlySelectedSheet === currentSheet) {
         renderMonthlySpreadsheet();
       }
-      if (isGasEnvironment) {
-        try {
-          google.script.run.savePjAreaOverride(currentSheet, selectedDay, shift, unit, nextPj);
-        } catch (e) {}
-      }
+
+      apiSavePjAreaOverride(currentSheet, selectedDay, shift, unit, nextPj)
+        .catch(function(err) {
+          showSyncToast('Gagal menyimpan PJ Area ke server: ' + (err && err.message ? err.message : 'Kesalahan jaringan'), 'danger');
+        });
     }
 
     function updateStaffUnit(encodedName, newUnit) {
@@ -2378,11 +2626,7 @@
             Object.keys(shiftMap).forEach(uKey => {
               if (shiftMap[uKey] === staffName && uKey !== cleanUnit) {
                 delete shiftMap[uKey];
-                if (isGasEnvironment) {
-                  try {
-                    google.script.run.savePjAreaOverride(currentSheet, selectedDay, sh, uKey, '');
-                  } catch (e) {}
-                }
+                apiSavePjAreaOverride(currentSheet, selectedDay, sh, uKey, '').catch(function() {});
               }
             });
           }
@@ -2408,11 +2652,11 @@
       if (monthlyViewState !== 'closed' && monthlySelectedSheet === currentSheet) {
         renderMonthlySpreadsheet();
       }
-      if (isGasEnvironment) {
-        try {
-          google.script.run.saveUnitOverride(currentSheet, selectedDay, staffName, cleanUnit);
-        } catch (e) {}
-      }
+
+      apiSaveUnitOverride(currentSheet, selectedDay, staffName, cleanUnit)
+        .catch(function(err) {
+          showSyncToast('Gagal menyimpan penempatan ke server: ' + (err && err.message ? err.message : 'Kesalahan jaringan'), 'danger');
+        });
     }
 
     function renderSchedule() {
@@ -2421,6 +2665,7 @@
       updatePrintHeader();
 
       const selectedDay = document.getElementById('dateSelect').value;
+      updateResetDayButtonVisibility(selectedDay);
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
 
       const lists = { P: [], S: [], M: [], OFF: [] };
@@ -2514,15 +2759,19 @@
           container.innerHTML = '<div class="p-3 text-muted text-center"><small>Tidak ada petugas</small></div>';
         } else {
           container.innerHTML = lists[shift].map(s => {
-            const encodedName = encodeURIComponent(s.name);
-            const encodedUnit = encodeURIComponent(s.currentUnit);
+            const encodedName = encodeJsAttr(s.name);
+            const encodedUnit = encodeJsAttr(s.currentUnit);
             const safeName = escapeHtml(s.name);
             const safeRole = escapeHtml(s.role || 'Staf');
             const safeUnit = escapeHtml(s.currentUnit);
             const safeCode = escapeHtml(s.code);
             const isPj = isStaffPjArea(selectedDay, shift, s.currentUnit, s.name);
 
-            const optionsHtml = UNIT_ORDER.map(u =>
+            const hasKnownUnit = UNIT_ORDER.includes(s.currentUnit);
+            const extraOption = (!hasKnownUnit && s.currentUnit)
+              ? `<option value="${safeUnit}" selected>${safeUnit}</option>`
+              : '';
+            const optionsHtml = extraOption + UNIT_ORDER.map(u =>
               `<option value="${escapeHtml(u)}" ${s.currentUnit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`
             ).join('');
 
@@ -2543,9 +2792,6 @@
               ? ''
               : `<button type="button" class="btn-pj-toggle no-print" onclick="togglePjArea('${shift}', '${encodedUnit}', '${encodedName}')" title="Tunjuk sebagai PJ Area (${safeUnit})"><i class="fa-solid fa-award"></i> PJ</button>`;
 
-            // Tag kanan selalu menampilkan unit penempatan saat ini (termasuk untuk Print & Screenshot)
-            // - PONEK tetap di PONEK -> tag kanan PONEK (pink)
-            // - PONEK diperbantukan ke IGD MERAH -> tag kanan IGD MERAH (merah)
             const unitStyle = getUnitStyle(s.currentUnit);
             const rowHighlightClass = isPj ? 'staff-row-pj' : '';
 
@@ -2640,12 +2886,10 @@
 
       let lastTouchTime = 0;
 
-      // Tandai interaksi sentuh agar perangkat layar sentuh tidak memicu sorot ganda sebelum klik
       fabBtn.addEventListener('touchstart', function() {
         lastTouchTime = Date.now();
       }, { passive: true });
 
-      // Sorot tombol -> tampilkan jadwal 1 bulan secara halus setelah jeda singkat (240ms)
       fabBtn.addEventListener('mouseenter', function() {
         if (Date.now() - lastTouchTime < 600) return;
         clearTimeout(hoverCloseTimer);
@@ -2664,7 +2908,6 @@
         }
       });
 
-      // Klik tombol -> kunci tampilan (jika dari sorot/tertutup) atau tutup (jika sudah terkunci)
       fabBtn.addEventListener('click', function() {
         clearTimeout(hoverOpenTimer);
         clearTimeout(hoverCloseTimer);
@@ -2677,26 +2920,22 @@
         }
       });
 
-      // Kursor masuk ke panel -> tahan agar tetap terbuka
       panel.addEventListener('mouseenter', function() {
         clearTimeout(hoverCloseTimer);
       });
 
-      // Kursor keluar dari panel -> tutup otomatis jika masih dalam mode sorot
       panel.addEventListener('mouseleave', function() {
         if (monthlyViewState === 'hover') {
           scheduleHoverClose();
         }
       });
 
-      // Jika pengguna mulai berinteraksi di dalam panel (klik input/filter/tabel), otomatis kunci agar nyaman
       panel.addEventListener('mousedown', function(e) {
         if (monthlyViewState === 'hover' && !e.target.closest('.monthly-header-actions')) {
           setMonthlyViewMode('pinned');
         }
       });
 
-      // Tekan ESC untuk menutup panel dengan cepat
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && monthlyViewState !== 'closed') {
           closeMonthlyView();
@@ -2761,7 +3000,6 @@
       setMonthlyViewMode('closed');
     }
 
-    // Membuka panel Spreadsheet Full 1 Bulan dan otomatis menampilkan bulan yang sama dengan dashboard utama
     function openMonthlyView(mode) {
       if (!globalData) {
         showSyncToast('Data jadwal sedang dimuat, silakan tunggu sebentar.', 'info');
@@ -2798,7 +3036,7 @@
       ensureMonthlySheetLoadedAndRender(monthlySelectedSheet);
     }
 
-    // Memastikan data bulan yang dipilih tersedia di cache; jika belum, ambil dari Spreadsheet
+    // Memastikan data bulan yang dipilih tersedia di cache; aman terhadap race condition ganti bulan cepat
     function ensureMonthlySheetLoadedAndRender(sheetName) {
       const container = document.getElementById('monthlyTableContainer');
       updateMonthlyHeaderBadges(sheetName);
@@ -2808,14 +3046,7 @@
         return;
       }
 
-      if (!isGasEnvironment) {
-        const demoData = buildPreviewDemoData(sheetName);
-        sheetCache[demoData.currentSheet] = demoData;
-        renderMonthlySpreadsheet(true);
-        return;
-      }
-
-      isMonthlyLoading = true;
+      const reqId = ++monthlyRequestSeq;
       container.innerHTML =
         '<div class="d-flex justify-content-center align-items-center h-100 text-muted">' +
           '<div class="text-center py-5">' +
@@ -2824,30 +3055,23 @@
           '</div>' +
         '</div>';
 
-      try {
-        google.script.run
-          .withSuccessHandler(function(data) {
-            isMonthlyLoading = false;
-            sheetCache[data.currentSheet] = data;
-            if (monthlySelectedSheet === sheetName || monthlySelectedSheet === data.currentSheet) {
-              monthlySelectedSheet = data.currentSheet;
-              renderMonthlySpreadsheet(true);
-            }
-          })
-          .withFailureHandler(function(err) {
-            isMonthlyLoading = false;
-            container.innerHTML =
-              '<div class="p-4 text-center">' +
-                '<div class="alert alert-danger d-inline-block">Gagal memuat jadwal bulan ' + escapeHtml(sheetName) + ': ' +
-                escapeHtml(err && err.message ? err.message : 'Kesalahan jaringan') + '</div>' +
-              '</div>';
-          })
-          .getInitialData(sheetName, false);
-      } catch (err) {
-        isMonthlyLoading = false;
-        container.innerHTML =
-          '<div class="p-4 text-center text-danger">Terjadi kesalahan: ' + escapeHtml(err.message) + '</div>';
-      }
+      apiGetInitialData(sheetName, false)
+        .then(function(data) {
+          sheetCache[data.currentSheet] = data;
+          if (reqId !== monthlyRequestSeq) return;
+          if (monthlySelectedSheet === sheetName || monthlySelectedSheet === data.currentSheet) {
+            monthlySelectedSheet = data.currentSheet;
+            renderMonthlySpreadsheet(true);
+          }
+        })
+        .catch(function(err) {
+          if (reqId !== monthlyRequestSeq) return;
+          container.innerHTML =
+            '<div class="p-4 text-center">' +
+              '<div class="alert alert-danger d-inline-block">Gagal memuat jadwal bulan ' + escapeHtml(sheetName) + ': ' +
+              escapeHtml(err && err.message ? err.message : 'Kesalahan jaringan') + '</div>' +
+            '</div>';
+        });
     }
 
     function updateMonthlyHeaderBadges(sheetName) {
@@ -2931,12 +3155,10 @@
       );
       const todayDate = now.getDate();
 
-      // Tangkap tanggal yang sedang dipilih di dashboard utama jika bulan sama
       const activeDashboardDay = (globalData && dataset.currentSheet === globalData.currentSheet)
         ? Number(document.getElementById('dateSelect').value)
         : null;
 
-      // Filter & urutkan staf berdasarkan hirarki unit asli spreadsheet
       const filteredStaff = dataset.staffList
         .map(st => ({
           ...st,
@@ -2968,7 +3190,6 @@
         return;
       }
 
-      // Hitung rekap harian (P, S, M) & total bulanan dari staf yang ditampilkan
       const dailyTotals = { P: {}, S: {}, M: {} };
       let grandP = 0;
       let grandS = 0;
@@ -2981,7 +3202,6 @@
         dailyTotals.M[d] = 0;
       });
 
-      // Colgroup eksplisit agar seluruh kolom tanggal memiliki lebar 100% seragam
       const colgroupHtml =
         '<colgroup>' +
           '<col class="col-w-no">' +
@@ -2994,7 +3214,6 @@
           '<col class="col-w-sum">' +
         '</colgroup>';
 
-      // Header kolom tanggal (termasuk hari Min-Sab & highlight akhir pekan / hari ini / tanggal aktif dashboard)
       const dayMetaMap = {};
       const dayHeaderHtml = days.map(d => {
         let dowLabel = '';
@@ -3033,7 +3252,6 @@
         `</th>`;
       }).join('');
 
-      // Bangun baris-baris staf dikelompokkan per Unit/Zona
       let lastGroup = null;
       let rowNum = 0;
       const totalColCount = 3 + days.length + 4;
@@ -3135,7 +3353,6 @@
         );
       });
 
-      // Baris Footer Rekap Total Per Shift Per Tanggal + Total Bulanan di kolom kanan
       const buildFooterRow = (shiftKey, label, rowClass) => {
         const dayCells = days.map(d => {
           const meta = dayMetaMap[d];
@@ -3182,7 +3399,6 @@
           `</tfoot>` +
         `</table>`;
 
-      // Hanya gulir otomatis saat panel baru dibuka / ganti bulan agar filter & pencarian tidak loncat
       if (shouldAutoScroll) {
         setTimeout(function() {
           scrollMonthlyToToday(true);
@@ -3225,7 +3441,6 @@
       }
     }
 
-    // Klik tanggal atau sel pada Spreadsheet 1 Bulan -> langsung lompat ke tampilan harian tanggal tersebut
     function jumpToDayFromMonthly(day) {
       const targetSheet = monthlySelectedSheet || (globalData ? globalData.currentSheet : '');
       closeMonthlyView();
@@ -3244,7 +3459,6 @@
       showSyncToast('Menampilkan jadwal harian Tanggal ' + day + ' (' + targetSheet + ').', 'info');
     }
 
-    // Ekspor Spreadsheet 1 Bulan ke file CSV (kompatibel penuh dengan Excel & Google Sheets)
     function exportMonthlyCsv() {
       const dataset = sheetCache[monthlySelectedSheet] || globalData;
       if (!dataset || !dataset.staffList) return;
@@ -3304,7 +3518,6 @@
         rows.push(line.map(csvEscape).join(','));
       });
 
-      // Tambahkan baris rekap total P/S/M harian di bagian bawah CSV
       rows.push(['', 'Total Pagi (P/MD/PS)', '', '', ''].concat(days.map(d => dailyTotals.P[d]), [grandP, '', '', '']).map(csvEscape).join(','));
       rows.push(['', 'Total Sore (S/PS)', '', '', ''].concat(days.map(d => dailyTotals.S[d]), ['', grandS, '', '']).map(csvEscape).join(','));
       rows.push(['', 'Total Malam (M)', '', '', ''].concat(days.map(d => dailyTotals.M[d]), ['', '', grandM, grandOff]).map(csvEscape).join(','));
@@ -3326,7 +3539,6 @@
       }
     }
 
-    // Mencetak tampilan Spreadsheet Full 1 Bulan dalam format Landscape
     function printMonthlySpreadsheet() {
       if (monthlyViewState === 'closed') return;
       setMonthlyViewMode('pinned');
